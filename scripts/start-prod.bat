@@ -1,14 +1,14 @@
 @echo off
-title Private Gallery - Production Mode
+title Nocturne - Production Mode
 color 0A
 
 echo.
 echo  ========================================
-echo     Private Gallery - Production Mode
+echo     Nocturne - Production Mode
 echo  ========================================
 echo.
 
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 echo [1/3] Checking build...
 if not exist "dist" (

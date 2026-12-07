@@ -5,7 +5,7 @@ import {
   normalizeCategoryTree,
   planGalleryCategoryMigration,
   resolveCategoryLevel
-} from '../server/category-rules.js'
+} from '../server/lib/category-rules.js'
 
 const root = { id: 'root', name: '场景', parentId: null, level: 1 }
 const second = { id: 'second', name: '厕所', parentId: 'root', level: 2 }

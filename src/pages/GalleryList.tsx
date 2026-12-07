@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../services/api'
-import { useAppStore } from '../store/appStore'
+import { DEFAULT_SETTINGS, useAppStore } from '../store/appStore'
 import type { Category, GalleryListItem, GallerySort, Media } from '../types'
 import { EmptyState, Icon, LazyVideo, MobileTabBar, Modal, Skeleton, Spinner, useConfirm, useToast } from '../ui'
 import { formatDate, formatDuration } from '../utils/format'
+import { ROUTES, galleryDetailPath } from '../config/routes'
 
 const SORT_OPTIONS: { value: GallerySort; label: string }[] = [
   { value: 'created_desc', label: '最近添加' },
@@ -862,7 +863,7 @@ export default function GalleryList() {
       return
     }
     const pick = pool[Math.floor(Math.random() * pool.length)]
-    navigate(`/gallery/${pick.id}`)
+    navigate(galleryDetailPath(pick.id))
   }
 
   const openEditGallery = (gallery: GalleryListItem) => {
@@ -971,11 +972,19 @@ export default function GalleryList() {
         if (parent) setExpanded(previous => new Set(previous).add(parent.id))
         toast('分类已创建')
       } else if (categoryForm.id) {
-        const updated = await api.categories.update(categoryForm.id, { name: categoryForm.name.trim() })
-        setCategories(previous =>
-          previous.map(item => (item.id === updated.id ? { ...item, name: updated.name } : item))
-        )
-        toast('分类已重命名')
+        const original = categories.find(item => item.id === categoryForm.id)
+        const nextParentId = original?.parentId ? categoryForm.parentId : undefined
+        const moved = Boolean(original?.parentId) && nextParentId !== original?.parentId
+
+        const updated = await api.categories.update(categoryForm.id, {
+          name: categoryForm.name.trim(),
+          ...(nextParentId !== undefined ? { parent_id: nextParentId } : {})
+        })
+        setCategories(previous => previous.map(item => (item.id === updated.id ? updated : item)))
+        if (moved && categoryForm.parentId) {
+          setExpanded(previous => new Set(previous).add(categoryForm.parentId!))
+        }
+        toast(moved ? '分类已移动到新的一级分类' : '分类已重命名')
       }
       setCategoryForm(null)
     } catch (error) {
@@ -1083,8 +1092,8 @@ export default function GalleryList() {
               type="button"
               className="icon-btn h-6 w-6"
               onClick={() => openRenameCategory(category)}
-              title="重命名"
-              aria-label="重命名分类"
+              title="编辑分类"
+              aria-label="编辑分类"
             >
               <Icon name="edit" size={12} />
             </button>
@@ -1145,7 +1154,7 @@ export default function GalleryList() {
         type="button"
         className="nav-item mb-0.5 w-full"
         onClick={() => {
-          navigate('/favorites')
+          navigate(ROUTES.favorites)
           if (autoClose) setNavOpen(false)
         }}
       >
@@ -1188,7 +1197,7 @@ export default function GalleryList() {
         <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-2 px-4 lg:px-6">
           <button
             type="button"
-            onClick={() => navigate('/gallery')}
+            onClick={() => navigate(ROUTES.gallery)}
             className="flex min-w-0 items-center gap-2.5 text-[var(--text-1)]"
           >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--wine-line)] bg-[var(--wine-soft)] text-[var(--rose-200)] shadow-[0_0_24px_rgba(161,59,74,0.22)]">
@@ -1196,7 +1205,7 @@ export default function GalleryList() {
             </span>
             <span className="min-w-0 leading-tight">
               <span className="display block max-w-[150px] truncate text-[15px] tracking-[0.14em] sm:max-w-[220px]">
-                {settings.cinemaName || '私密影院'}
+                {settings.cinemaName || DEFAULT_SETTINGS.cinemaName}
               </span>
               <span className="hidden text-[8.5px] uppercase tracking-[0.32em] text-[var(--text-4)] sm:block">
                 Private Cinema
@@ -1218,7 +1227,7 @@ export default function GalleryList() {
             <button
               type="button"
               className="icon-btn hidden sm:inline-flex"
-              onClick={() => navigate('/favorites')}
+              onClick={() => navigate(ROUTES.favorites)}
               title="我的收藏"
               aria-label="我的收藏"
             >
@@ -1239,7 +1248,7 @@ export default function GalleryList() {
             <button
               type="button"
               className="icon-btn hidden sm:inline-flex"
-              onClick={() => navigate('/settings')}
+              onClick={() => navigate(ROUTES.settings)}
               title="设置"
               aria-label="设置"
             >
@@ -1264,7 +1273,7 @@ export default function GalleryList() {
           tagline={settings.tagline}
           totalGalleries={galleries.length}
           totalMedia={totalMedia}
-          onOpen={() => featured && navigate(`/gallery/${featured.id}`)}
+          onOpen={() => featured && navigate(galleryDetailPath(featured.id))}
           onShuffle={shuffle}
           onCreate={openCreateGallery}
         />
@@ -1350,7 +1359,7 @@ export default function GalleryList() {
                     key={gallery.id}
                     index={index}
                     gallery={gallery}
-                    onOpen={() => navigate(`/gallery/${gallery.id}`)}
+                    onOpen={() => navigate(galleryDetailPath(gallery.id))}
                     onEdit={() => openEditGallery(gallery)}
                     onDelete={() => {
                       setDeleteFiles(false)
@@ -1494,17 +1503,19 @@ export default function GalleryList() {
         )}
       </Modal>
 
-      {/* 新建 / 重命名分类 */}
+      {/* 新建 / 编辑分类 */}
       <Modal
         open={!!categoryForm}
         onClose={() => setCategoryForm(null)}
-        title={categoryForm?.mode === 'create' ? '新建分类' : '重命名分类'}
+        title={categoryForm?.mode === 'create' ? '新建分类' : '编辑分类'}
         description={
           categoryForm?.mode === 'create'
             ? categoryForm.parentId
               ? '将作为该一级分类下的二级分类'
               : '将创建为一级分类'
-            : undefined
+            : categoryForm?.parentId
+              ? '可修改名称，或移动到其他一级分类'
+              : '一级分类暂不支持移动'
         }
         size="sm"
         footer={
@@ -1540,6 +1551,29 @@ export default function GalleryList() {
               maxLength={40}
               autoFocus
             />
+            {categoryForm.mode === 'rename' && categoryForm.parentId && (
+              <div className="mt-4">
+                <label htmlFor="category-parent" className="label">
+                  所属一级分类
+                </label>
+                <select
+                  id="category-parent"
+                  className="select w-full cursor-pointer"
+                  value={categoryForm.parentId}
+                  onChange={event =>
+                    setCategoryForm(current =>
+                      current ? { ...current, parentId: event.target.value } : current
+                    )
+                  }
+                >
+                  {categories.filter(item => !item.parentId).map(root => (
+                    <option key={root.id} value={root.id}>
+                      {root.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </form>
         )}
       </Modal>

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CINEMA_NAME_KEY, CINEMA_TAGLINE_KEY, useAppStore } from '../store/appStore'
+import { CINEMA_NAME_KEY, CINEMA_TAGLINE_KEY, DEFAULT_SETTINGS, useAppStore } from '../store/appStore'
 import { Icon } from '../ui'
+import { ROUTES } from '../config/routes'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -20,16 +21,16 @@ export default function Login() {
   const cinema = useMemo(() => {
     try {
       return {
-        name: localStorage.getItem(CINEMA_NAME_KEY) || '私密影院',
-        tagline: localStorage.getItem(CINEMA_TAGLINE_KEY) || '今晚，只为你放映'
+        name: localStorage.getItem(CINEMA_NAME_KEY) || DEFAULT_SETTINGS.cinemaName,
+        tagline: localStorage.getItem(CINEMA_TAGLINE_KEY) || DEFAULT_SETTINGS.tagline
       }
     } catch {
-      return { name: '私密影院', tagline: '今晚，只为你放映' }
+      return { name: DEFAULT_SETTINGS.cinemaName, tagline: DEFAULT_SETTINGS.tagline }
     }
   }, [])
 
   useEffect(() => {
-    if (isAuthenticated && !unlocking) navigate('/gallery', { replace: true })
+    if (isAuthenticated && !unlocking) navigate(ROUTES.gallery, { replace: true })
   }, [isAuthenticated, unlocking, navigate])
 
   useEffect(() => {
@@ -45,7 +46,7 @@ export default function Login() {
     try {
       await login(password)
       setUnlocking(true)
-      window.setTimeout(() => navigate('/gallery', { replace: true }), 880)
+      window.setTimeout(() => navigate(ROUTES.gallery, { replace: true }), 880)
     } catch (err) {
       setError(err instanceof Error ? err.message : '登录失败，请重试')
       setPassword('')

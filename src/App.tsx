@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { ConfirmProvider, Icon, ToastProvider } from './ui'
 import { useAppStore } from './store/appStore'
 import { useIdleLock } from './hooks/useIdleLock'
+import { api } from './services/api'
+import { ROUTES } from './config/routes'
 
 const Login = lazy(() => import('./pages/Login'))
 const GalleryList = lazy(() => import('./pages/GalleryList'))
@@ -40,6 +42,48 @@ function AutoLock() {
   return null
 }
 
+/** 密钥更换没做完时强制回到设置页继续，避免系统长期停在半新半旧的状态 */
+function KeyRotationGuard() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [pending, setPending] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    api.mediaKey
+      .info()
+      .then(info => {
+        if (alive) setPending(Boolean(info.pending))
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  // 更换期间每隔一会儿复查一次，完成后自动解除限制
+  useEffect(() => {
+    if (!pending) return
+    const timer = window.setInterval(() => {
+      void api.mediaKey
+        .status()
+        .then(job => {
+          if (!job.pending) setPending(false)
+        })
+        .catch(() => {})
+    }, 2000)
+    return () => window.clearInterval(timer)
+  }, [pending])
+
+  useEffect(() => {
+    if (pending && location.pathname !== ROUTES.settings) {
+      navigate(ROUTES.settings, { replace: true })
+    }
+  }, [pending, location.pathname, navigate])
+
+  return null
+}
+
 function AuthGate() {
   const authChecked = useAppStore(state => state.authChecked)
   const isAuthenticated = useAppStore(state => state.isAuthenticated)
@@ -53,11 +97,12 @@ function AuthGate() {
   if (!authChecked) return <BootScreen />
 
   if (!isAuthenticated) {
-    return <Navigate to="/" replace state={{ from: location.pathname }} />
+    return <Navigate to={ROUTES.login} replace state={{ from: location.pathname }} />
   }
 
   return (
     <>
+      <KeyRotationGuard />
       <AutoLock />
       <Suspense fallback={<BootScreen />}>
         <Outlet />
@@ -95,14 +140,14 @@ function Shell() {
       <div className="app-scope">
         <Suspense fallback={<BootScreen />}>
           <Routes>
-            <Route path="/" element={<Login />} />
+            <Route path={ROUTES.login} element={<Login />} />
             <Route element={<AuthGate />}>
-              <Route path="/gallery" element={<GalleryList />} />
-              <Route path="/gallery/:id" element={<GalleryDetail />} />
-              <Route path="/favorites" element={<Favorites />} />
-              <Route path="/settings" element={<Settings />} />
+              <Route path={ROUTES.gallery} element={<GalleryList />} />
+              <Route path={ROUTES.galleryPattern} element={<GalleryDetail />} />
+              <Route path={ROUTES.favorites} element={<Favorites />} />
+              <Route path={ROUTES.settings} element={<Settings />} />
             </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to={ROUTES.login} replace />} />
           </Routes>
         </Suspense>
       </div>

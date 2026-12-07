@@ -10,8 +10,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   galleriesPerRow: 4,
   blurThumbnails: false,
   autoLockMinutes: 0,
-  cinemaName: '私密影院',
-  tagline: '今晚，只为你放映'
+  cinemaName: '夜映',
+  tagline: '夜色落下，银幕亮起'
 }
 
 /** 登录页在未授权状态下需要读取影院名与标语，用 localStorage 做一份镜像 */

@@ -1,13 +1,14 @@
 import { useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
 import type { IconName } from './Icon'
+import { ROUTES } from '../config/routes'
 
 type TabKey = 'gallery' | 'favorites' | 'settings'
 
 const TABS: { key: TabKey; label: string; icon: IconName; path: string }[] = [
-  { key: 'gallery', label: '片单', icon: 'film', path: '/gallery' },
-  { key: 'favorites', label: '收藏', icon: 'bookmark', path: '/favorites' },
-  { key: 'settings', label: '设置', icon: 'settings', path: '/settings' }
+  { key: 'gallery', label: '片单', icon: 'film', path: ROUTES.gallery },
+  { key: 'favorites', label: '收藏', icon: 'bookmark', path: ROUTES.favorites },
+  { key: 'settings', label: '设置', icon: 'settings', path: ROUTES.settings }
 ]
 
 /** 移动端底部导航：让它在手机上更像一个应用，而不是网页 */

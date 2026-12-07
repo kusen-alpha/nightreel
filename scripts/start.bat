@@ -1,14 +1,14 @@
 @echo off
-title Private Gallery - Quick Start
+title Nocturne - Quick Start
 color 0D
 
 echo.
 echo  ========================================
-echo     Private Gallery - Quick Start
+echo     Nocturne - Quick Start
 echo  ========================================
 echo.
 
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 echo [1/5] Checking Node.js...
 where node >nul 2>&1

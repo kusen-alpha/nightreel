@@ -6,6 +6,7 @@ import type { Media } from '../types'
 import { EmptyState, Icon, LazyVideo, MobileTabBar, Skeleton, useToast } from '../ui'
 import { useMasonryColumns } from '../hooks/useMasonryColumns'
 import { formatDuration } from '../utils/format'
+import { ROUTES, galleryDetailPath } from '../config/routes'
 
 const FILTERS: { key: 'all' | 'video' | 'image'; label: string }[] = [
   { key: 'all', label: '全部' },
@@ -77,7 +78,7 @@ export default function Favorites() {
 
   const open = (item: Media) => {
     if (item.galleryId) {
-      navigate(`/gallery/${item.galleryId}?media=${item.id}`)
+      navigate(galleryDetailPath(item.galleryId, item.id))
     } else {
       setPreview(item)
     }
@@ -92,7 +93,7 @@ export default function Favorites() {
           <button
             type="button"
             className="icon-btn"
-            onClick={() => navigate('/gallery')}
+            onClick={() => navigate(ROUTES.gallery)}
             title="返回片单"
             aria-label="返回片单"
           >
@@ -116,7 +117,7 @@ export default function Favorites() {
             <button
               type="button"
               className="icon-btn hidden sm:inline-flex"
-              onClick={() => navigate('/settings')}
+              onClick={() => navigate(ROUTES.settings)}
               title="设置"
               aria-label="设置"
             >
@@ -182,7 +183,7 @@ export default function Favorites() {
               title="还没有收藏的影片"
               description="在灯箱里点一下书签图标，喜欢的影片就会出现在这里。"
               action={
-                <button type="button" className="btn btn-primary" onClick={() => navigate('/gallery')}>
+                <button type="button" className="btn btn-primary" onClick={() => navigate(ROUTES.gallery)}>
                   去片单看看
                 </button>
               }

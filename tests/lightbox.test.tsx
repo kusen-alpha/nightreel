@@ -57,7 +57,6 @@ function Harness({
       onDelete={() => undefined}
       onSetCover={() => undefined}
       onToggleFavorite={() => undefined}
-      onCaption={() => undefined}
     />
   )
 }
@@ -125,6 +124,42 @@ describe('Lightbox 视频生命周期', () => {
 
     fireEvent(dialogVideo(), new Event('ended'))
 
+    expect(dialogVideo().getAttribute('src')).toBe(videoA.url)
+  })
+})
+
+describe('Lightbox 播放控制', () => {
+  it('循环播放按钮让影片单曲循环，再点恢复', () => {
+    render(<Harness items={[videoA, videoB]} />)
+    const button = screen.getByLabelText('循环播放')
+
+    expect(dialogVideo().loop).toBe(false)
+    fireEvent.click(button)
+    expect(dialogVideo().loop).toBe(true)
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(button)
+    expect(dialogVideo().loop).toBe(false)
+  })
+
+  it('随机播放开启后仍能切到另一部，且不重复当前影片', () => {
+    render(<Harness items={[videoA, videoB, imageA]} />)
+    const button = screen.getByLabelText('随机播放')
+
+    fireEvent.click(button)
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(screen.getByLabelText('下一张'))
+    expect(screen.queryByText('1 / 3')).toBeNull()
+  })
+
+  it('方向键上下也能切换影片', () => {
+    render(<Harness items={[videoA, videoB]} />)
+
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    expect(dialogVideo().getAttribute('src')).toBe(videoB.url)
+
+    fireEvent.keyDown(window, { key: 'ArrowUp' })
     expect(dialogVideo().getAttribute('src')).toBe(videoA.url)
   })
 })

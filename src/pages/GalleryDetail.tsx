@@ -8,6 +8,7 @@ import { EmptyState, Icon, LazyVideo, Skeleton, Spinner, useConfirm, useToast } 
 import { useMasonryColumns } from '../hooks/useMasonryColumns'
 import { formatDateTime, formatDuration, formatMonthLabel, toDate } from '../utils/format'
 import { IMAGE_ACCEPT, VIDEO_ACCEPT, fileKind, uploadFiles } from '../utils/media'
+import { ROUTES, MEDIA_FOCUS_PARAM } from '../config/routes'
 
 const PAGE_SIZE = 60
 const VIEW_KEY = 'gallery-view'
@@ -30,7 +31,6 @@ interface LightboxProps {
   onDelete: (item: Media) => void
   onSetCover: (item: Media) => void
   onToggleFavorite: (item: Media) => void
-  onCaption: (item: Media, caption: string) => void
 }
 
 export function Lightbox({
@@ -46,8 +46,7 @@ export function Lightbox({
   onIndex,
   onDelete,
   onSetCover,
-  onToggleFavorite,
-  onCaption
+  onToggleFavorite
 }: LightboxProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const stripRef = useRef<HTMLDivElement>(null)
@@ -57,11 +56,13 @@ export function Lightbox({
   const suppressClickRef = useRef(false)
 
   const [slideshow, setSlideshow] = useState(slideshowDefault)
+  const [repeat, setRepeat] = useState(false)
+  const [shuffle, setShuffle] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [uiVisible, setUiVisible] = useState(true)
-  const [captionDraft, setCaptionDraft] = useState('')
   const [moreOpen, setMoreOpen] = useState(false)
   const moreOpenRef = useRef(false)
+  const shuffleOrder = useRef<string[]>([])
 
   const current = items[index]
   const total = items.length
@@ -104,15 +105,49 @@ export function Lightbox({
     return () => unloadVideo(node)
   }, [unloadVideo])
 
-  const goPrev = useCallback(() => {
+  /** 随机模式下按打乱后的顺序前后切换；关闭时恢复片单顺序 */
+  const step = useCallback((direction: 1 | -1) => {
     if (total < 2) return
-    onIndex((index - 1 + total) % total)
-  }, [index, total, onIndex])
+    if (!shuffle) {
+      onIndex((index + direction + total) % total)
+      return
+    }
 
-  const goNext = useCallback(() => {
-    if (total < 2) return
-    onIndex((index + 1) % total)
-  }, [index, total, onIndex])
+    const ids = items.map(item => item.id)
+    const ordered = shuffleOrder.current.filter(id => ids.includes(id))
+    const missing = ids.filter(id => !ordered.includes(id))
+    const order = [...ordered, ...missing]
+    if (!order.length) return
+
+    shuffleOrder.current = order
+    const position = order.indexOf(current?.id ?? '')
+    const nextId = order[(position + direction + order.length) % order.length]
+    const nextIndex = items.findIndex(item => item.id === nextId)
+    if (nextIndex >= 0) onIndex(nextIndex)
+  }, [shuffle, total, index, items, current?.id, onIndex])
+
+  const goPrev = useCallback(() => step(-1), [step])
+  const goNext = useCallback(() => step(1), [step])
+
+  const toggleRepeat = useCallback(() => {
+    const next = !repeat
+    setRepeat(next)
+    // 图片没有单曲循环，开启后交给幻灯片持续放映
+    if (next && !isVideo && !slideshow) setSlideshow(true)
+  }, [repeat, isVideo, slideshow])
+
+  const toggleShuffle = useCallback(() => {
+    const next = !shuffle
+    setShuffle(next)
+    if (!next) return
+
+    const rest = items.map(item => item.id).filter(id => id !== current?.id)
+    for (let i = rest.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[rest[i], rest[j]] = [rest[j], rest[i]]
+    }
+    shuffleOrder.current = current ? [current.id, ...rest] : rest
+  }, [shuffle, items, current?.id])
 
   const toggleFullscreen = useCallback(async () => {
     const node = containerRef.current
@@ -173,22 +208,28 @@ export function Lightbox({
         onClose()
       } else if (typing) {
         return
-      } else if (event.key === 'ArrowLeft') {
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
         event.preventDefault()
         goPrev()
-      } else if (event.key === 'ArrowRight') {
+      } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
         event.preventDefault()
         goNext()
       } else if (event.key === ' ') {
         event.preventDefault()
         setSlideshow(value => !value)
+      } else if (event.key.toLowerCase() === 'r') {
+        event.preventDefault()
+        toggleShuffle()
+      } else if (event.key.toLowerCase() === 'l') {
+        event.preventDefault()
+        toggleRepeat()
       } else if (event.key.toLowerCase() === 'f') {
         void toggleFullscreen()
       }
     }
     window.addEventListener('keydown', handle)
     return () => window.removeEventListener('keydown', handle)
-  }, [onClose, goPrev, goNext, toggleFullscreen])
+  }, [onClose, goPrev, goNext, toggleFullscreen, toggleShuffle, toggleRepeat])
 
   useEffect(() => {
     const handle = () => setIsFullscreen(Boolean(document.fullscreenElement))
@@ -206,11 +247,9 @@ export function Lightbox({
   // 切换时同步配文，并把当前缩略图滚进视线
   useEffect(() => {
     if (!current) return
-    setCaptionDraft(current.caption || '')
     setMoreOpen(false)
     const node = stripRef.current?.querySelector<HTMLElement>('[data-active="true"]')
     node?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
-    // 只在切换影片时同步，避免标记收藏等更新把正在输入的文字清掉
   }, [current?.id])
 
   useEffect(() => {
@@ -241,12 +280,6 @@ export function Lightbox({
       if (dx > 0) goPrev()
       else goNext()
     }
-  }
-
-  const commitCaption = () => {
-    const next = captionDraft.trim()
-    if (next === (current.caption || '')) return
-    onCaption(current, next)
   }
 
   const controlsClass = `transition-opacity duration-500 ${
@@ -320,6 +353,7 @@ export function Lightbox({
             onClick={() => setSlideshow(value => !value)}
             title="幻灯片播放"
             aria-label="幻灯片播放"
+            aria-pressed={slideshow}
           >
             <Icon name="play" size={15} />
           </button>
@@ -422,7 +456,7 @@ export function Lightbox({
       </header>
 
       <div
-        className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-[188px] pt-[68px] md:pb-[196px]"
+        className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-[228px] pt-[68px] md:pb-[236px]"
         onClick={() => {
           if (suppressClickRef.current) {
             suppressClickRef.current = false
@@ -443,11 +477,12 @@ export function Lightbox({
             controls
             playsInline
             preload="metadata"
+            loop={repeat}
             className={`lightbox-media max-h-full max-w-full rounded-[var(--r-sm)] bg-black ring-1 ring-white/10 shadow-[0_30px_120px_rgba(0,0,0,0.85)] ${
               isVideo ? '' : 'hidden'
             }`}
             onEnded={() => {
-              if (autoPlayNext) goNext()
+              if (!repeat && autoPlayNext) goNext()
             }}
           />
           {!isVideo && (
@@ -461,32 +496,6 @@ export function Lightbox({
           )}
         </div>
 
-        {total > 1 && (
-          <>
-            <button
-              type="button"
-              className={`absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/35 text-white/70 backdrop-blur transition-all hover:bg-black/65 hover:text-white ${controlsClass}`}
-              onClick={event => {
-                event.stopPropagation()
-                goPrev()
-              }}
-              aria-label="上一张"
-            >
-              <Icon name="chevron-left" size={18} />
-            </button>
-            <button
-              type="button"
-              className={`absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/35 text-white/70 backdrop-blur transition-all hover:bg-black/65 hover:text-white ${controlsClass}`}
-              onClick={event => {
-                event.stopPropagation()
-                goNext()
-              }}
-              aria-label="下一张"
-            >
-              <Icon name="chevron-right" size={18} />
-            </button>
-          </>
-        )}
       </div>
 
       <footer
@@ -501,35 +510,53 @@ export function Lightbox({
               </span>
             ) : null}
             {current.duration ? <span className="tabular-nums">{formatDuration(current.duration)}</span> : null}
-            <span className="ml-auto hidden md:inline">← → 切换 · 空格 幻灯片 · F 全屏 · Esc 关闭</span>
+            <span className="ml-auto hidden md:inline">← → / ↑ ↓ 切换 · 空格 幻灯片 · R 随机 · L 循环 · F 全屏 · Esc 关闭</span>
           </div>
 
-          <div className="mt-2 flex items-center gap-2">
-            <input
-              value={captionDraft}
-              onChange={event => setCaptionDraft(event.target.value)}
-              onBlur={commitCaption}
-              onKeyDown={event => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  // 交给 blur 统一提交，避免 Enter 后再触发一次保存
-                  event.currentTarget.blur()
-                }
-              }}
-              placeholder="为这部影片写一句注脚，按 Enter 保存"
-              maxLength={200}
-              className="h-9 w-full max-w-[560px] rounded-full border border-white/10 bg-black/35 px-4 text-[12.5px] text-white/90 outline-none backdrop-blur transition-colors placeholder:text-white/28 focus:border-[var(--wine-line)]"
-              aria-label="这一刻的配文"
-            />
-            <button
-              type="button"
-              className={`icon-btn ${current.favorite ? 'is-active' : ''}`}
-              onClick={() => onToggleFavorite(current)}
-              title="收藏"
-              aria-label="收藏"
-            >
-              <Icon name="bookmark" size={15} filled={Boolean(current.favorite)} />
-            </button>
+          {/* 播放控制放在页脚，避免遮住视频原生进度条 */}
+          <div className="mt-2 flex justify-center">
+            <div className="flex items-center gap-1 rounded-full border border-white/10 bg-black/45 px-1.5 py-1 backdrop-blur-xl">
+              <button
+                type="button"
+                className="icon-btn h-9 w-9 disabled:opacity-30"
+                onClick={goPrev}
+                disabled={total < 2}
+                title="上一部"
+                aria-label="上一张"
+              >
+                <Icon name="chevron-up" size={17} />
+              </button>
+              <button
+                type="button"
+                className={`icon-btn h-9 w-9 ${repeat ? 'is-active' : ''}`}
+                onClick={toggleRepeat}
+                title={isVideo ? '循环播放当前影片' : '循环放映图片'}
+                aria-label="循环播放"
+                aria-pressed={repeat}
+              >
+                <Icon name="repeat" size={16} />
+              </button>
+              <button
+                type="button"
+                className={`icon-btn h-9 w-9 ${shuffle ? 'is-active' : ''}`}
+                onClick={toggleShuffle}
+                title="随机播放"
+                aria-label="随机播放"
+                aria-pressed={shuffle}
+              >
+                <Icon name="shuffle" size={16} />
+              </button>
+              <button
+                type="button"
+                className="icon-btn h-9 w-9 disabled:opacity-30"
+                onClick={goNext}
+                disabled={total < 2}
+                title="下一部"
+                aria-label="下一张"
+              >
+                <Icon name="chevron-down" size={17} />
+              </button>
+            </div>
           </div>
 
           {total > 1 && (
@@ -587,6 +614,43 @@ interface MediaTileProps {
 
 function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onToggleFavorite }: MediaTileProps) {
   const [videoBroken, setVideoBroken] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
+  const previewRef = useRef<HTMLVideoElement>(null)
+  const previewTimer = useRef<number | null>(null)
+
+  useEffect(() => () => {
+    if (previewTimer.current !== null) window.clearTimeout(previewTimer.current)
+  }, [])
+
+  // 悬停 220ms 再解码：鼠标扫过整列时不会同时拉起一堆视频
+  const startPreview = () => {
+    if (item.type !== 'video' || videoBroken || selectionMode) return
+    if (!window.matchMedia('(hover: hover)').matches) return
+    if (previewTimer.current !== null) return
+    previewTimer.current = window.setTimeout(() => {
+      previewTimer.current = null
+      setPreviewing(true)
+      const node = previewRef.current
+      if (!node) return
+      node.currentTime = 0
+      void node.play().catch(() => undefined)
+    }, 220)
+  }
+
+  const stopPreview = () => {
+    if (previewTimer.current !== null) {
+      window.clearTimeout(previewTimer.current)
+      previewTimer.current = null
+    }
+    const node = previewRef.current
+    if (node) {
+      node.pause()
+      node.currentTime = 0
+      // 主动卸载已缓冲的数据，滚出后不残留解码器
+      node.load()
+    }
+    setPreviewing(false)
+  }
 
   return (
     <div
@@ -596,10 +660,19 @@ function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onTog
           : 'border-[var(--line-1)] hover:border-[rgba(161,59,74,0.5)]'
       }`}
       style={{ aspectRatio: ratio }}
+      onMouseEnter={startPreview}
+      onMouseLeave={stopPreview}
     >
       <button
         type="button"
-        onClick={selectionMode ? onSelect : onOpen}
+        onClick={() => {
+          if (selectionMode) {
+            onSelect()
+            return
+          }
+          stopPreview()
+          onOpen()
+        }}
         className="block h-full w-full text-left"
         aria-label={item.caption || item.name}
       >
@@ -628,9 +701,29 @@ function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onTog
           </div>
         )}
 
+        {item.type === 'video' && !videoBroken && (
+          <video
+            ref={previewRef}
+            src={item.url}
+            poster={item.thumbnail || undefined}
+            muted
+            loop
+            playsInline
+            preload="none"
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+              previewing ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        )}
+
         {item.type === 'video' && (
           <>
-            <span className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur-sm transition-transform duration-300 group-hover:scale-110">
+            <span
+              className={`absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur-sm transition-all duration-300 group-hover:scale-110 ${
+                previewing ? 'opacity-0' : ''
+              }`}
+            >
               <Icon name="play" size={14} />
             </span>
             {item.duration ? (
@@ -692,7 +785,7 @@ export default function GalleryDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const focusId = searchParams.get('media')
+  const focusId = searchParams.get(MEDIA_FOCUS_PARAM)
   const toast = useToast()
   const confirm = useConfirm()
 
@@ -786,7 +879,7 @@ export default function GalleryDetail() {
       .catch(error => {
         if (cancelled) return
         toast(error instanceof Error ? error.message : '加载片单失败', 'error')
-        navigate('/gallery', { replace: true })
+        navigate(ROUTES.gallery, { replace: true })
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -924,23 +1017,6 @@ export default function GalleryDetail() {
           previous.map(entry => (entry.id === item.id ? { ...entry, favorite: !next } : entry))
         )
         toast(error instanceof Error ? error.message : '更新收藏失败', 'error')
-      }
-    },
-    [toast]
-  )
-
-  const saveCaption = useCallback(
-    async (item: Media, caption: string) => {
-      const previousCaption = item.caption || ''
-      setMedia(previous => previous.map(entry => (entry.id === item.id ? { ...entry, caption } : entry)))
-      try {
-        const saved = await api.media.update(item.id, { caption })
-        setMedia(previous => previous.map(entry => (entry.id === saved.id ? { ...entry, ...saved } : entry)))
-      } catch (error) {
-        setMedia(previous =>
-          previous.map(entry => (entry.id === item.id ? { ...entry, caption: previousCaption } : entry))
-        )
-        toast(error instanceof Error ? error.message : '保存配文失败', 'error')
       }
     },
     [toast]
@@ -1105,7 +1181,7 @@ export default function GalleryDetail() {
           title="这张片单不见了"
           description="它可能已经被删除。"
           action={
-            <button type="button" className="btn btn-primary" onClick={() => navigate('/gallery')}>
+            <button type="button" className="btn btn-primary" onClick={() => navigate(ROUTES.gallery)}>
               返回片单列表
             </button>
           }
@@ -1141,7 +1217,7 @@ export default function GalleryDetail() {
           <button
             type="button"
             className="icon-btn"
-            onClick={() => navigate('/gallery')}
+            onClick={() => navigate(ROUTES.gallery)}
             title="返回片单"
             aria-label="返回片单"
           >
@@ -1213,7 +1289,7 @@ export default function GalleryDetail() {
             <button
               type="button"
               className="icon-btn hidden sm:inline-flex"
-              onClick={() => navigate('/settings')}
+              onClick={() => navigate(ROUTES.settings)}
               title="设置"
               aria-label="设置"
             >
@@ -1518,7 +1594,6 @@ export default function GalleryDetail() {
           onDelete={item => void handleDeleteFromLightbox(item)}
           onSetCover={item => void setCover(item)}
           onToggleFavorite={item => void toggleFavorite(item)}
-          onCaption={(item, caption) => void saveCaption(item, caption)}
         />
       )}
     </div>

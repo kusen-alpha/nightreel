@@ -4,10 +4,11 @@ node_modules/
 # Build output
 dist/
 
-# Database (contains user data)
-data/
+# Runtime state: database + uploaded files (never commit)
+storage/
 
-# Uploaded files (user content)
+# Legacy runtime dirs kept ignored for old checkouts
+data/
 uploads/
 
 # Environment variables

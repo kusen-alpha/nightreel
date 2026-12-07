@@ -1,6 +1,6 @@
-# 私密图库 (Private Gallery)
+# 夜映 (Nocturne)
 
-一个安全、私密的图片和视频管理应用，支持创建多个图库，瀑布流展示媒体内容。
+一个只属于你的私人放映厅：把照片与影像收进片单，用瀑布流与灯箱的方式重新放映。
 
 ## 功能特性
 
@@ -33,15 +33,32 @@
 
 ```
 tk/
-├── data/
-│   └── gallery.db        # SQLite 数据库
 ├── server/
-│   ├── database-sqlite.js # 数据库模块
-│   └── index.js          # Express 服务器
+│   ├── index.js           # 启动入口（监听端口、优雅退出）
+│   ├── app.js             # Express 应用组装
+│   ├── config.js          # 运行期目录、端口、密钥等配置
+│   ├── db/                # 数据库连接、表结构、各领域数据访问
+│   │   ├── connection.js  # sql.js 初始化、事务、落盘
+│   │   ├── mappers.js     # 行映射与游标
+│   │   ├── users.js
+│   │   ├── categories.js
+│   │   ├── galleries.js
+│   │   ├── media.js
+│   │   └── settings.js
+│   ├── routes/            # 按领域拆分的 HTTP 路由
+│   │   ├── auth.js
+│   │   ├── categories.js
+│   │   ├── galleries.js
+│   │   ├── media.js
+│   │   ├── settings.js
+│   │   └── upload.js
+│   ├── middleware/        # 认证、gzip、安全头、登录限流、错误处理
+│   └── lib/               # 上传落盘、文件删除、分类规则等纯逻辑
 ├── src/
 │   ├── pages/
-│   │   ├── GalleryDetail.tsx  # 图库详情页
-│   │   ├── GalleryList.tsx    # 图库列表页
+│   │   ├── GalleryDetail.tsx  # 片单详情页
+│   │   ├── GalleryList.tsx    # 片单列表页
+│   │   ├── Favorites.tsx      # 我的收藏
 │   │   ├── Login.tsx          # 登录页
 │   │   └── Settings.tsx       # 设置页
 │   ├── ui/               # 通用组件（Modal/Confirm/Toast/Icon 等）
@@ -56,15 +73,19 @@ tk/
 │   ├── App.tsx
 │   ├── index.css
 │   └── main.tsx
-├── uploads/
-│   ├── images/            # 图片存储
-│   ├── videos/            # 视频存储
-│   └── thumbs/            # 缩略图与视频封面
+├── storage/              # 运行期数据（不进 Git）
+│   ├── data/gallery.db   # SQLite 数据库
+│   └── uploads/          # images / videos / thumbs
+├── scripts/              # Windows 启动脚本
+├── tests/                # 单元测试
 ├── package.json
 ├── tailwind.config.js
 ├── tsconfig.json
 └── vite.config.ts
 ```
+
+> `storage/` 已在 `.gitignore` 中忽略；也可用 `GALLERY_STORAGE_DIR`、
+> `GALLERY_DATA_DIR`、`GALLERY_UPLOAD_DIR` 指向外部磁盘或容器卷。
 
 ## 安装部署
 
@@ -161,7 +182,7 @@ tk/
 4. **使用 PM2 管理进程**
    ```bash
    npm install -g pm2
-   pm2 start server/index.js --name "private-gallery"
+   pm2 start server/index.js --name "nocturne"
    pm2 save
    pm2 startup
    ```
@@ -187,8 +208,8 @@ tk/
 
 2. **构建并运行**
    ```bash
-   docker build -t private-gallery .
-   docker run -d -p 3001:3001 -v $(pwd)/data:/app/data -v $(pwd)/uploads:/app/uploads private-gallery
+   docker build -t nocturne .
+   docker run -d -p 3001:3001 -v $(pwd)/storage:/app/storage nocturne
    ```
 
 ## 配置说明
@@ -201,15 +222,28 @@ tk/
 PORT=3001
 JWT_SECRET=your-secret-key-change-in-production
 CORS_ORIGIN=http://localhost:5173   # 可选，前后端分离部署时填写
+GALLERY_STORAGE_DIR=/data/gallery   # 可选，统一指定运行期数据目录
+GALLERY_DATA_DIR=/data/gallery/db   # 可选，单独指定数据库目录
+GALLERY_UPLOAD_DIR=/data/gallery/uploads # 可选，单独指定上传目录
+GALLERY_UPLOAD_SUFFIX=.yy           # 可选，上传文件追加的伪装后缀，留空则关闭
+MEDIA_KEY=base64-or-hex-32-bytes    # 可选，媒体加密主密钥；不填则自动生成 storage/data/media.key
 ```
 
 ### 数据存储
 
-- **数据库文件**: `data/gallery.db`
-- **原始媒体**: `uploads/images/`、`uploads/videos/`
-- **缩略图与视频封面**: `uploads/thumbs/`
+- **数据库文件**: `storage/data/gallery.db`
+- **原始媒体**: `storage/uploads/images/`、`storage/uploads/videos/`
+- **缩略图与视频封面**: `storage/uploads/thumbs/`
+- **媒体密钥**: `storage/data/media.key`（32 字节唯一密钥；未配置 `MEDIA_KEY` 时自动生成）
 
-建议定期备份 `data/` 与 `uploads/` 两个目录。
+上传文件默认追加 `.yy` 后缀，并使用 **1MB 分块 AES-256-GCM** 加密（`NOCT1` 文件头）。即使被改名为 `.png` / `.mp4`，其他软件也无法识别或播放；本系统通过登录鉴权后的解密路由按 Range 流式输出，拖进度条与悬浮预览保持正常。
+
+- 历史明文文件可执行 `node scripts/encrypt-media.mjs --apply` 就地加密（先跑不带 `--apply` 的 dry-run，执行前停止服务）。
+- **在「设置 → 媒体加密」里可以更换密钥**：输入当前登录密码后自动生成（或手动输入）新密钥。流程是**先生成新密钥文件 `storage/data/media.key.new`，再逐个用旧密钥解密、新密钥重写，全部完成后才用新密钥替换旧密钥**——旧密钥随之被删除并失效。
+- 中途中断（关服务、断电）不会损坏文件：`media.key.new` 会保留，下次打开系统会**强制进入密钥页继续**剩余文件（已转换的文件自动跳过），完成后才真正换钥；有文件失败时同样保留待续状态，修好后再继续即可。
+- **必须同时备份 `storage/uploads/` 与 `storage/data/media.key`（或 `MEDIA_KEY`）**，密钥丢失后媒体无法恢复。
+
+`storage/` 不会进入 Git；建议定期备份整个 `storage/` 目录。
 
 ## API 接口
 
@@ -218,6 +252,12 @@ CORS_ORIGIN=http://localhost:5173   # 可选，前后端分离部署时填写
 - `POST /api/verify-token` - 验证 Token
 - `POST /api/logout` - 退出
 - `POST /api/change-password` - 修改密码（新密码至少 8 位）
+
+### 媒体密钥
+- `GET /api/media-key` - 密钥来源、指纹、是否有未完成的更换、加密文件统计与任务状态
+- `GET /api/media-key/rotate` - 更换进度（文件数、字节数、当前文件、失败列表、`pending`）
+- `POST /api/media-key/rotate` - 生成新密钥文件并开始更换（需当前登录密码；`generate: true` 或传入 `key`）
+- `POST /api/media-key/rotate/resume` - 继续上次被中断的更换（新密钥文件已存在，无需再次输入密码）
 
 ### 分类
 - `GET /api/categories` - 获取分类列表
@@ -249,7 +289,7 @@ CORS_ORIGIN=http://localhost:5173   # 可选，前后端分离部署时填写
 
 ### 1. 忘记密码怎么办？
 
-数据库存储在 `data/gallery.db`，可以删除该文件重置数据（会丢失所有数据）。
+数据库存储在 `storage/data/gallery.db`，可以删除该文件重置数据（会丢失所有数据）。
 
 ### 2. 如何修改密码？
 
@@ -257,7 +297,7 @@ CORS_ORIGIN=http://localhost:5173   # 可选，前后端分离部署时填写
 
 ### 3. 上传文件大小限制？
 
-默认限制为 5GB，可在 `server/index.js` 中修改 `limits.fileSize` 配置。
+默认限制为 5GB，可在 `server/lib/upload.js` 中修改 `limits.fileSize` 配置。
 
 ### 4. 支持哪些文件格式？
 

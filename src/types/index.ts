@@ -88,3 +88,41 @@ export interface MediaDraft {
 }
 
 export type GallerySort = 'created_desc' | 'created_asc' | 'name_asc' | 'name_desc'
+
+export interface MediaKeyStats {
+  totalFiles: number
+  encryptedFiles: number
+  totalBytes: number
+  encryptedBytes: number
+}
+
+export type RotationState = 'idle' | 'running' | 'done' | 'failed' | 'cancelled'
+
+export interface MediaKeyRotationJob {
+  state: RotationState
+  totalFiles: number
+  doneFiles: number
+  totalBytes: number
+  doneBytes: number
+  /** 当前正在重新加密的文件（相对 storage/uploads 的路径） */
+  current: string | null
+  failed: { file: string; error: string }[]
+  startedAt: number | null
+  finishedAt: number | null
+  error: string | null
+  /** 是否存在未完成的更换（进度接口也会带上） */
+  pending?: boolean
+}
+
+export interface MediaKeyInfo {
+  /** file：密钥存在 storage/data/media.key；env：来自 MEDIA_KEY 环境变量，不可在界面更换 */
+  source: 'env' | 'file'
+  canRotate: boolean
+  /** 当前唯一密钥的指纹，用于人工核对 */
+  fingerprint: string
+  /** 是否有未完成的更换（存在待生效的新密钥文件） */
+  pending: boolean
+  pendingFingerprint: string | null
+  stats: MediaKeyStats
+  job: MediaKeyRotationJob
+}

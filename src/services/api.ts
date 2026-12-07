@@ -6,11 +6,14 @@ import type {
   GallerySort,
   Media,
   MediaDraft,
+  MediaKeyInfo,
+  MediaKeyRotationJob,
   MediaPage,
   UploadedFile
 } from '../types'
 
-const BASE = '/api'
+// 默认走同源 /api；前后端分离部署时可用 VITE_API_BASE 指向完整地址
+const BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/$/, '')
 const TOKEN_KEY = 'gallery-token'
 
 export class ApiError extends Error {
@@ -101,7 +104,7 @@ export const api = {
     list: () => get<Category[]>('/categories'),
     create: (data: { name: string; parent_id: string | null }) =>
       request<Category>('/categories', { method: 'POST', body: JSON.stringify(data) }),
-    update: (id: string, data: { name: string }) =>
+    update: (id: string, data: { name: string; parent_id?: string | null }) =>
       request<Category>(`/categories/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
     remove: (id: string) =>
       request<{ success: boolean }>(`/categories/${id}`, { method: 'DELETE' })
@@ -161,6 +164,20 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ currentPassword, newPassword })
     }),
+
+  /** 媒体文件密钥：查看当前密钥信息、更换密钥并逐个文件重新加密 */
+  mediaKey: {
+    info: () => get<MediaKeyInfo>('/media-key'),
+    rotate: (payload: { password: string; generate?: boolean; key?: string }) =>
+      request<{ success: boolean; job: MediaKeyRotationJob }>('/media-key/rotate', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }),
+    status: () => get<MediaKeyRotationJob>('/media-key/rotate'),
+    /** 继续上次被中断的更换（新密钥文件已在服务端） */
+    resume: () =>
+      request<{ success: boolean; job: MediaKeyRotationJob }>('/media-key/rotate/resume', { method: 'POST' })
+  },
 
   /** 单文件上传：原图 + 客户端生成的缩略图一起提交，带真实进度 */
   uploadOne(
