@@ -7,7 +7,7 @@ import { JWT_SECRET, UPLOAD_DIR } from '../config.js'
 import { closeMedia, openMedia, readChunk } from '../lib/media-crypto.js'
 import { contentTypeForUpload } from '../lib/mime.js'
 
-export const MEDIA_COOKIE = 'nocturne_session'
+export const MEDIA_COOKIE = 'nightreel_session'
 
 const router = Router()
 

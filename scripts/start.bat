@@ -1,10 +1,10 @@
 @echo off
-title Nocturne - Quick Start
+title Nightreel - Quick Start
 color 0D
 
 echo.
 echo  ========================================
-echo     Nocturne - Quick Start
+echo     Nightreel - Quick Start
 echo  ========================================
 echo.
 

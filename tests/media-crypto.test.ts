@@ -16,7 +16,7 @@ let dir = ''
 
 beforeAll(() => {
   process.env.MEDIA_KEY = KEY
-  dir = mkdtempSync(join(tmpdir(), 'nocturne-crypto-'))
+  dir = mkdtempSync(join(tmpdir(), 'nightreel-crypto-'))
 })
 
 afterAll(() => {
@@ -39,7 +39,7 @@ describe('media-crypto', () => {
   })
 
   it('单块文件可完整解密', async () => {
-    const plain = Buffer.from('hello nocturne')
+    const plain = Buffer.from('hello nightreel')
     const target = await writeEncrypted('single.bin', plain)
     const meta = await openMedia(target)
     expect(meta).not.toBeNull()

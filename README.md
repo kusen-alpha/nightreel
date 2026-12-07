@@ -1,4 +1,4 @@
-# 夜映 (Nocturne)
+# 夜映 Nightreel
 
 一个只属于你的私人放映厅：把照片与影像收进片单，用瀑布流与灯箱的方式重新放映。
 
@@ -182,7 +182,7 @@ tk/
 4. **使用 PM2 管理进程**
    ```bash
    npm install -g pm2
-   pm2 start server/index.js --name "nocturne"
+   pm2 start server/index.js --name "nightreel"
    pm2 save
    pm2 startup
    ```
@@ -208,8 +208,8 @@ tk/
 
 2. **构建并运行**
    ```bash
-   docker build -t nocturne .
-   docker run -d -p 3001:3001 -v $(pwd)/storage:/app/storage nocturne
+   docker build -t nightreel .
+   docker run -d -p 3001:3001 -v $(pwd)/storage:/app/storage nightreel
    ```
 
 ## 配置说明
@@ -226,22 +226,22 @@ GALLERY_STORAGE_DIR=/data/gallery   # 可选，统一指定运行期数据目录
 GALLERY_DATA_DIR=/data/gallery/db   # 可选，单独指定数据库目录
 GALLERY_UPLOAD_DIR=/data/gallery/uploads # 可选，单独指定上传目录
 GALLERY_UPLOAD_SUFFIX=.yy           # 可选，上传文件追加的伪装后缀，留空则关闭
-MEDIA_KEY=base64-or-hex-32-bytes    # 可选，媒体加密主密钥；不填则自动生成 storage/data/media.key
+MEDIA_KEY=base64-or-hex-32-bytes    # 可选，媒体加密主密钥；不填则自动生成 storage/db/media.key
 ```
 
 ### 数据存储
 
-- **数据库文件**: `storage/data/gallery.db`
+- **数据库文件**: `storage/db/gallery.db`
 - **原始媒体**: `storage/uploads/images/`、`storage/uploads/videos/`
 - **缩略图与视频封面**: `storage/uploads/thumbs/`
-- **媒体密钥**: `storage/data/media.key`（32 字节唯一密钥；未配置 `MEDIA_KEY` 时自动生成）
+- **媒体密钥**: `storage/db/media.key`（32 字节唯一密钥；未配置 `MEDIA_KEY` 时自动生成）
 
 上传文件默认追加 `.yy` 后缀，并使用 **1MB 分块 AES-256-GCM** 加密（`NOCT1` 文件头）。即使被改名为 `.png` / `.mp4`，其他软件也无法识别或播放；本系统通过登录鉴权后的解密路由按 Range 流式输出，拖进度条与悬浮预览保持正常。
 
 - 历史明文文件可执行 `node scripts/encrypt-media.mjs --apply` 就地加密（先跑不带 `--apply` 的 dry-run，执行前停止服务）。
-- **在「设置 → 媒体加密」里可以更换密钥**：输入当前登录密码后自动生成（或手动输入）新密钥。流程是**先生成新密钥文件 `storage/data/media.key.new`，再逐个用旧密钥解密、新密钥重写，全部完成后才用新密钥替换旧密钥**——旧密钥随之被删除并失效。
+- **在「设置 → 媒体加密」里可以更换密钥**：输入当前登录密码后自动生成（或手动输入）新密钥。流程是**先生成新密钥文件 `storage/db/media.key.new`，再逐个用旧密钥解密、新密钥重写，全部完成后才用新密钥替换旧密钥**——旧密钥随之被删除并失效。
 - 中途中断（关服务、断电）不会损坏文件：`media.key.new` 会保留，下次打开系统会**强制进入密钥页继续**剩余文件（已转换的文件自动跳过），完成后才真正换钥；有文件失败时同样保留待续状态，修好后再继续即可。
-- **必须同时备份 `storage/uploads/` 与 `storage/data/media.key`（或 `MEDIA_KEY`）**，密钥丢失后媒体无法恢复。
+- **必须同时备份 `storage/uploads/` 与 `storage/db/media.key`（或 `MEDIA_KEY`）**，密钥丢失后媒体无法恢复。
 
 `storage/` 不会进入 Git；建议定期备份整个 `storage/` 目录。
 
@@ -289,7 +289,7 @@ MEDIA_KEY=base64-or-hex-32-bytes    # 可选，媒体加密主密钥；不填则
 
 ### 1. 忘记密码怎么办？
 
-数据库存储在 `storage/data/gallery.db`，可以删除该文件重置数据（会丢失所有数据）。
+数据库存储在 `storage/db/gallery.db`，可以删除该文件重置数据（会丢失所有数据）。
 
 ### 2. 如何修改密码？
 

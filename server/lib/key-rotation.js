@@ -16,7 +16,7 @@ import {
 
 /**
  * 媒体密钥更换任务（可续传）：
- * 1. 先把新密钥写成独立的 storage/data/media.key.new，旧密钥不动；
+ * 1. 先把新密钥写成独立的 storage/db/media.key.new，旧密钥不动；
  * 2. 逐个文件用旧密钥解密、新密钥重写；
  * 3. 全部完成才把 media.key.new 改名成 media.key，旧密钥就此删除并失效。
  * 中途中断（关服务/断电）时 .new 仍在，重启后会提示继续，

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from 'fs'
+import { existsSync, mkdirSync, renameSync } from 'fs'
 import { dirname, join, resolve } from 'path'
 import { fileURLToPath } from 'url'
 import crypto from 'crypto'
@@ -13,7 +13,9 @@ export const DIST_DIR = join(ROOT_DIR, 'dist')
  * 需要挂载外部卷时，用环境变量指向别处即可，无需改代码。
  */
 export const STORAGE_DIR = process.env.GALLERY_STORAGE_DIR || join(ROOT_DIR, 'storage')
-export const DATA_DIR = process.env.GALLERY_DATA_DIR || join(STORAGE_DIR, 'data')
+export const DATA_DIR = process.env.GALLERY_DATA_DIR || join(STORAGE_DIR, 'db')
+/** 0.1.0 之前数据库与密钥放在 storage/data，启动时自动迁移到 storage/db */
+const LEGACY_DATA_DIR = join(STORAGE_DIR, 'data')
 export const UPLOAD_DIR = process.env.GALLERY_UPLOAD_DIR || join(STORAGE_DIR, 'uploads')
 export const IMAGES_DIR = join(UPLOAD_DIR, 'images')
 export const VIDEOS_DIR = join(UPLOAD_DIR, 'videos')
@@ -34,8 +36,20 @@ export const CORS_ORIGIN = process.env.CORS_ORIGIN || ''
 
 /** 启动时确保所有运行期目录存在，避免上传或落盘时才发现目录缺失 */
 export function ensureRuntimeDirs() {
+  migrateLegacyDataDir()
   const dirs = [STORAGE_DIR, DATA_DIR, UPLOAD_DIR, IMAGES_DIR, VIDEOS_DIR, THUMBS_DIR]
   for (const dir of dirs) {
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+  }
+}
+
+/** 老版本目录自动改名，失败就报错，避免悄悄生成新密钥导致旧媒体全部打不开 */
+function migrateLegacyDataDir() {
+  if (process.env.GALLERY_DATA_DIR) return
+  if (!existsSync(LEGACY_DATA_DIR) || existsSync(DATA_DIR)) return
+  try {
+    renameSync(LEGACY_DATA_DIR, DATA_DIR)
+  } catch {
+    throw new Error('检测到旧数据目录 storage/data，但自动改名失败。请先停止服务，手动改名为 storage/db 后再启动')
   }
 }

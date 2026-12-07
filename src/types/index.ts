@@ -115,7 +115,7 @@ export interface MediaKeyRotationJob {
 }
 
 export interface MediaKeyInfo {
-  /** file：密钥存在 storage/data/media.key；env：来自 MEDIA_KEY 环境变量，不可在界面更换 */
+  /** file：密钥存在 storage/db/media.key；env：来自 MEDIA_KEY 环境变量，不可在界面更换 */
   source: 'env' | 'file'
   canRotate: boolean
   /** 当前唯一密钥的指纹，用于人工核对 */

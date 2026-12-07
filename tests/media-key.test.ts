@@ -5,10 +5,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { MediaKeyRotationJob } from '../src/types'
 
 // 密钥与轮换会读写 storage 目录，这里整体指向临时目录，避免动到真实数据
-const storageDir = mkdtempSync(join(tmpdir(), 'nocturne-rekey-'))
+const storageDir = mkdtempSync(join(tmpdir(), 'nightreel-rekey-'))
 process.env.GALLERY_STORAGE_DIR = storageDir
 delete process.env.MEDIA_KEY
-mkdirSync(join(storageDir, 'data'), { recursive: true })
+mkdirSync(join(storageDir, 'db'), { recursive: true })
 mkdirSync(join(storageDir, 'uploads', 'images'), { recursive: true })
 mkdirSync(join(storageDir, 'uploads', 'thumbs'), { recursive: true })
 
@@ -29,7 +29,7 @@ const {
 } = cryptoLib
 const { getRotationJob, resumeRotation, startRotation } = rotation
 
-const KEY_FILE = join(storageDir, 'data', 'media.key')
+const KEY_FILE = join(storageDir, 'db', 'media.key')
 const NEW_KEY_FILE = `${KEY_FILE}.new`
 const IMAGES = join(storageDir, 'uploads', 'images')
 
@@ -80,7 +80,7 @@ describe('唯一密钥', () => {
   it('旧密钥解不开用新密钥加密的文件', async () => {
     const newKey = Buffer.alloc(32, 66)
     // 放在 uploads 之外，避免影响后面的更换用例
-    const target = join(storageDir, 'data', 'only-new.bin')
+    const target = join(storageDir, 'db', 'only-new.bin')
     writeFileSync(target, await encryptBuffer(Buffer.from('new-key-file'), newKey))
 
     await expect(openMedia(target, oldKey)).rejects.toThrow('媒体密钥不匹配')

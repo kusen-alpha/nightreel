@@ -20,7 +20,7 @@ import { DATA_DIR, ensureRuntimeDirs } from '../config.js'
  *   NOCT1(5) | 版本(1) | 块大小(4) | 盐(16) | nonce 前缀(8)
  *   块: 明文长度(4) | nonce(12) | 密文 | GCM Tag(16)
  *
- * 密钥始终只有一把：storage/data/media.key 保存 32 字节裸密钥。
+ * 密钥始终只有一把：storage/db/media.key 保存 32 字节裸密钥。
  * 更换密钥时新密钥只放内存，全部文件重新加密成功后才落盘替换，
  * 旧密钥随即失效；中途取消或失败会回滚，原密钥继续有效。
  */
@@ -45,7 +45,7 @@ export function getPendingKey() {
   if (process.env.MEDIA_KEY) return null
   if (!existsSync(PENDING_KEY_FILE)) return null
   const raw = readFileSync(PENDING_KEY_FILE)
-  if (raw.length !== 32) throw new Error('待生效的密钥文件损坏，请检查 storage/data/media.key.new')
+  if (raw.length !== 32) throw new Error('待生效的密钥文件损坏，请检查 storage/db/media.key.new')
   return Buffer.from(raw)
 }
 
@@ -111,10 +111,10 @@ function readKeyFile() {
   } catch {
     // 落到下面统一报错
   }
-  throw new Error('媒体密钥文件格式不正确，请检查 storage/data/media.key')
+  throw new Error('媒体密钥文件格式不正确，请检查 storage/db/media.key')
 }
 
-/** 当前唯一的主密钥：优先 MEDIA_KEY，否则读取 storage/data/media.key，首次自动生成 */
+/** 当前唯一的主密钥：优先 MEDIA_KEY，否则读取 storage/db/media.key，首次自动生成 */
 export function getMasterKey() {
   if (cachedKey) return cachedKey
 
@@ -169,6 +169,7 @@ export function resetKeyCache() {
   cachedKey = null
 }
 
+// 这里的 'nocturne-media-v1' 参与密钥派生，改名会导致所有已加密文件无法解密，勿改
 function deriveKey(masterKey, salt) {
   return Buffer.from(hkdfSync('sha256', masterKey, salt, 'nocturne-media-v1', 32))
 }

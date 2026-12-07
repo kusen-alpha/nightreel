@@ -24,7 +24,7 @@ import {
  * 用法：
  *   node scripts/encrypt-media.mjs          只打印计划（dry-run）
  *   node scripts/encrypt-media.mjs --apply  执行加密
- * 执行前请先停止服务。MEDIA_KEY 或 storage/data/media.key 丢失将无法解密。
+ * 执行前请先停止服务。MEDIA_KEY 或 storage/db/media.key 丢失将无法解密。
  */
 
 const apply = process.argv.includes('--apply')
@@ -122,4 +122,4 @@ for (const file of targets) {
   }
 }
 
-console.log(`完成：${done} 个文件已加密。请妥善备份 storage/data/media.key（或 MEDIA_KEY）。`)
+console.log(`完成：${done} 个文件已加密。请妥善备份 storage/db/media.key（或 MEDIA_KEY）。`)

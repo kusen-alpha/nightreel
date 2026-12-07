@@ -416,7 +416,7 @@ export default function Settings() {
                     指纹{' '}
                     <span className="tabular-nums text-[var(--text-2)]">{keyInfo.fingerprint}</span>
                     {' · '}
-                    {keyInfo.source === 'env' ? '来自环境变量 MEDIA_KEY' : '保存在 storage/data/media.key'}
+                    {keyInfo.source === 'env' ? '来自环境变量 MEDIA_KEY' : '保存在 storage/db/media.key'}
                   </>
                 ) : (
                   '读取中…'
@@ -575,7 +575,7 @@ export default function Settings() {
               <p>
                 影片文件存放在 <code className="text-[var(--text-2)]">storage/uploads/</code>
                 （images、videos、thumbs），数据库为{' '}
-                <code className="text-[var(--text-2)]">storage/data/gallery.db</code>。
+                <code className="text-[var(--text-2)]">storage/db/gallery.db</code>。
               </p>
               <p>
                 定期备份 <code className="text-[var(--text-2)]">storage/</code> 目录即可完整迁移。
@@ -649,7 +649,7 @@ export default function Settings() {
                 <span>
                   <span className="block text-[13px] text-[var(--text-1)]">自动生成（推荐）</span>
                   <span className="mt-0.5 block text-[11.5px] leading-relaxed text-[var(--text-3)]">
-                    随机生成 32 字节密钥，保存在 storage/data/media.key，请随 storage/ 一起备份。
+                    随机生成 32 字节密钥，保存在 storage/db/media.key，请随 storage/ 一起备份。
                   </span>
                 </span>
               </label>

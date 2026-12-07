@@ -1,10 +1,10 @@
 @echo off
-title Nocturne - Production Mode
+title Nightreel - Production Mode
 color 0A
 
 echo.
 echo  ========================================
-echo     Nocturne - Production Mode
+echo     Nightreel - Production Mode
 echo  ========================================
 echo.
 
