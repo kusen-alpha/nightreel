@@ -51,7 +51,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={item.id}
             role="status"
-            className={`pointer-events-auto flex items-start gap-2.5 rounded-[var(--r-md)] border bg-[rgba(13,16,19,0.94)] px-3.5 py-3 text-[13px] text-[var(--text-1)] shadow-[var(--shadow-2)] backdrop-blur-md ${TONE_META[item.tone].className}`}
+            className={`pointer-events-auto flex items-start gap-2.5 rounded-[var(--r-md)] border bg-[rgba(13,16,19,0.94)] px-3.5 py-3 text-[var(--fs-md)] text-[var(--text-1)] shadow-[var(--shadow-2)] backdrop-blur-md ${TONE_META[item.tone].className}`}
           >
             <Icon name={TONE_META[item.tone].icon} size={16} className="mt-0.5 shrink-0" />
             <span className="min-w-0 flex-1 leading-relaxed">{item.message}</span>

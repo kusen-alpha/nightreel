@@ -79,9 +79,9 @@ export function Toggle({ checked, onChange, label, description, disabled = false
       className={`flex items-start justify-between gap-4 py-3 ${disabled ? 'opacity-50' : 'cursor-pointer'}`}
     >
       <span className="min-w-0">
-        <span className="block text-[13px] text-[var(--text-1)]">{label}</span>
+        <span className="block text-[var(--fs-base)] text-[var(--text-1)]">{label}</span>
         {description && (
-          <span className="mt-0.5 block text-[12px] leading-relaxed text-[var(--text-3)]">{description}</span>
+          <span className="mt-0.5 block text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">{description}</span>
         )}
       </span>
       <button
@@ -93,14 +93,14 @@ export function Toggle({ checked, onChange, label, description, disabled = false
         onClick={() => onChange(!checked)}
         className={`relative mt-0.5 h-[22px] w-[38px] shrink-0 rounded-full border transition-colors duration-150 ${
           checked
-            ? 'border-[var(--brass-600)] bg-[rgba(193,154,91,0.55)]'
+            ? 'border-[var(--wine-line)] bg-[rgba(125,39,53,0.62)]'
             : 'border-[var(--line-2)] bg-[var(--surface-2)]'
         } ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       >
         <span
           className={`absolute top-[2px] h-[16px] w-[16px] rounded-full transition-all duration-150 ${
             checked
-              ? 'left-[18px] bg-[var(--brass-200)]'
+              ? 'left-[18px] bg-[var(--rose-200)]'
               : 'left-[2px] bg-[var(--text-3)]'
           }`}
         />
@@ -122,16 +122,16 @@ export function EmptyState({ icon = 'folder', title, description, action }: Empt
       <div className="relative mb-5">
         <span
           className="pointer-events-none absolute -inset-4 rounded-full opacity-70 blur-2xl"
-          style={{ background: 'radial-gradient(circle, rgba(161,59,74,0.32), transparent 68%)' }}
+          style={{ background: 'radial-gradient(circle, var(--wine-line), transparent 68%)' }}
           aria-hidden="true"
         />
-        <span className="relative flex h-14 w-14 items-center justify-center rounded-full border border-[var(--wine-line)] bg-[var(--wine-soft)] text-[var(--rose-200)] shadow-[0_0_30px_rgba(161,59,74,0.18)]">
+        <span className="relative flex h-14 w-14 items-center justify-center rounded-full border border-[var(--wine-line)] bg-[var(--wine-soft)] text-[var(--rose-200)] shadow-[0_0_30px_var(--wine-glow)]">
           <Icon name={icon} size={22} />
         </span>
       </div>
-      <p className="title-serif text-[15px] text-[var(--text-1)]">{title}</p>
+      <p className="title-serif text-[var(--fs-lg)] text-[var(--text-1)]">{title}</p>
       {description && (
-        <p className="mt-1.5 max-w-[340px] text-[12.5px] leading-relaxed text-[var(--text-3)]">{description}</p>
+        <p className="mt-1.5 max-w-[340px] text-[var(--fs-md)] leading-relaxed text-[var(--text-3)]">{description}</p>
       )}
       {action && <div className="mt-5">{action}</div>}
     </div>

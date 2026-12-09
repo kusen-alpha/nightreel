@@ -84,8 +84,6 @@ export default function Favorites() {
     }
   }
 
-  const total = useMemo(() => items.length, [items])
-
   return (
     <div className="app-bg min-h-screen page-enter">
       <header className="sticky top-0 z-30 border-b border-[var(--line-1)] bg-[rgba(8,6,11,0.88)] backdrop-blur-md">
@@ -100,8 +98,7 @@ export default function Favorites() {
             <Icon name="arrow-left" size={16} />
           </button>
           <div className="min-w-0">
-            <h1 className="display truncate text-[16px] text-[var(--text-1)]">我的收藏</h1>
-            <p className="text-[11px] text-[var(--text-4)]">{total} 部影片 · 来自所有片单</p>
+            <h1 className="truncate text-[var(--fs-md)] text-[var(--text-3)]">收藏</h1>
           </div>
 
           <div className="ml-auto flex items-center gap-1.5">
@@ -129,9 +126,8 @@ export default function Favorites() {
 
       <main className="mx-auto max-w-[1440px] px-4 py-6 pb-28 lg:px-6 md:pb-6">
         <div className="mb-5">
-          <p className="eyebrow mb-1.5">Saved Films</p>
           <h2 className="headline-lg text-[var(--text-1)]">收藏的影片</h2>
-          <p className="mt-2 text-[12px] text-[var(--text-3)]">
+          <p className="mt-2 text-[var(--fs-sm)] text-[var(--text-3)]">
             点开任意一部会回到它所在的片单，并直接从这一部开始放映。
           </p>
 
@@ -144,7 +140,7 @@ export default function Favorites() {
                     key={option.key}
                     type="button"
                     onClick={() => setFilter(option.key)}
-                    className={`flex h-7 items-center gap-1.5 rounded-full border px-3 text-[11.5px] transition-colors ${
+                    className={`flex h-7 items-center gap-1.5 rounded-full border px-3 text-[var(--fs-sm)] transition-colors ${
                       active
                         ? 'border-[var(--wine-line)] bg-[var(--wine-soft)] text-[var(--rose-200)]'
                         : 'border-[var(--line-1)] text-[var(--text-3)] hover:border-[var(--line-2)] hover:text-[var(--text-1)]'
@@ -152,7 +148,7 @@ export default function Favorites() {
                     aria-pressed={active}
                   >
                     {option.label}
-                    <span className={`text-[10px] tabular-nums ${active ? 'text-[var(--rose-200)]/70' : 'text-[var(--text-4)]'}`}>
+                    <span className={`text-[var(--fs-xs)] tabular-nums ${active ? 'text-[var(--rose-200)]/70' : 'text-[var(--text-4)]'}`}>
                       {counts[option.key]}
                     </span>
                   </button>
@@ -212,7 +208,7 @@ export default function Favorites() {
                   return (
                     <div
                       key={item.id}
-                      className="group stagger relative overflow-hidden rounded-[var(--r-md)] border border-[var(--line-1)] bg-[var(--ink-850)] transition-colors hover:border-[rgba(161,59,74,0.5)]"
+                      className="group stagger relative overflow-hidden rounded-[var(--r-md)] border border-[var(--line-1)] bg-[var(--ink-850)] transition-colors hover:border-[var(--wine-edge)]"
                       style={{
                         aspectRatio: ratio,
                         animationDelay: `${Math.min(columnIndex * 3 + rowIndex, 10) * 40}ms`
@@ -247,11 +243,11 @@ export default function Favorites() {
 
                         {item.type === 'video' && (
                           <>
-                            <span className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur-sm">
+                            <span className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-[var(--on-media-1)] backdrop-blur-sm">
                               <Icon name="play" size={14} />
                             </span>
                             {item.duration ? (
-                              <span className="absolute bottom-1.5 right-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] tabular-nums text-white/85">
+                              <span className="absolute bottom-1.5 right-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[var(--fs-xs)] tabular-nums text-[var(--on-media-1)]">
                                 {formatDuration(item.duration)}
                               </span>
                             ) : null}
@@ -260,11 +256,11 @@ export default function Favorites() {
 
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 px-2.5 pb-2.5">
                           {item.caption ? (
-                            <p className="line-clamp-2 text-[11.5px] leading-snug text-white/85">{item.caption}</p>
+                            <p className="line-clamp-2 text-[var(--fs-sm)] leading-snug text-[var(--on-media-1)]">{item.caption}</p>
                           ) : (
-                            <p className="line-clamp-1 text-[11.5px] text-white/70">{item.name}</p>
+                            <p className="line-clamp-1 text-[var(--fs-sm)] text-[var(--on-media-2)]">{item.name}</p>
                           )}
-                          <p className="mt-1 flex items-center gap-1 text-[10px] text-white/45">
+                          <p className="mt-1 flex items-center gap-1 text-[var(--fs-xs)] text-[var(--on-media-3)]">
                             <Icon name="film" size={10} />
                             {item.galleryName || '未归档'}
                           </p>
@@ -292,7 +288,7 @@ export default function Favorites() {
         )}
 
         {!loading && filtered.length > 0 && (
-          <p className="py-6 text-center text-[10.5px] uppercase tracking-[0.3em] text-[var(--text-4)]">
+          <p className="py-6 text-center text-[var(--fs-xs)] uppercase tracking-[0.3em] text-[var(--text-4)]">
             End of reel
           </p>
         )}
@@ -311,7 +307,7 @@ export default function Favorites() {
             <span className="chip chip-wine">未归档</span>
             <button
               type="button"
-              className="icon-btn text-white/70"
+              className="icon-btn text-[var(--on-media-2)]"
               onClick={() => setPreview(null)}
               aria-label="关闭"
             >

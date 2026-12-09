@@ -84,9 +84,9 @@ export function Modal({
         {title && (
           <header className="flex items-start justify-between gap-4 border-b border-[var(--line-1)] px-5 py-4">
             <div>
-              <h2 className="title-serif text-[17px] font-semibold text-[var(--text-1)]">{title}</h2>
+              <h2 className="title-serif text-[var(--fs-display-xs)] font-medium text-[var(--text-1)]">{title}</h2>
               {description && (
-                <p className="mt-1 text-[12px] leading-relaxed text-[var(--text-3)]">{description}</p>
+                <p className="mt-1 text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">{description}</p>
               )}
             </div>
             <button type="button" className="icon-btn -mr-1 -mt-1" onClick={onClose} aria-label="关闭">

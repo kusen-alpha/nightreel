@@ -63,7 +63,7 @@ export default function Login() {
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div
           className="ambient-orb drift-a h-[46vw] w-[46vw] min-w-[320px]"
-          style={{ background: 'rgba(161,59,74,0.34)', left: '-8vw', top: '-10vw' }}
+          style={{ background: 'var(--wine-halo)', left: '-8vw', top: '-10vw' }}
         />
         <div
           className="ambient-orb drift-b h-[40vw] w-[40vw] min-w-[280px]"
@@ -87,7 +87,7 @@ export default function Login() {
             className="unlock-burst h-[52vmin] w-[52vmin] rounded-full"
             style={{
               background:
-                'radial-gradient(circle, rgba(255,240,224,0.32) 0%, rgba(161,59,74,0.32) 38%, transparent 68%)'
+                'radial-gradient(circle, rgba(255,240,224,0.32) 0%, var(--wine-line) 38%, transparent 68%)'
             }}
           />
         </div>
@@ -95,12 +95,12 @@ export default function Login() {
 
       <div className={`relative w-full max-w-[420px] ${unlocking ? 'login-exit' : 'page-enter'}`}>
         <div className="mb-9 text-center">
-          <div className="pulse-ring mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-[var(--wine-line)] bg-[rgba(161,59,74,0.12)] text-[var(--rose-200)] shadow-[0_0_60px_rgba(161,59,74,0.28)]">
+          <div className="pulse-ring mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-[var(--wine-line)] bg-[var(--wine-soft)] text-[var(--rose-200)] shadow-[0_0_60px_var(--wine-halo)]">
             <Icon name="film" size={25} strokeWidth={1.4} />
           </div>
 
           <p className="eyebrow mb-3">Private Cinema · After Hours</p>
-          <h1 className="headline-xl text-[var(--text-1)] drop-shadow-[0_0_38px_rgba(161,59,74,0.35)]">
+          <h1 className="headline-xl text-[var(--text-1)] drop-shadow-[0_0_38px_var(--wine-halo)]">
             {cinema.name}
           </h1>
 
@@ -110,7 +110,7 @@ export default function Login() {
             <span className="h-px w-10 bg-gradient-to-l from-transparent to-[var(--brass-line)]" />
           </div>
 
-          <p className="mt-5 text-[12.5px] leading-relaxed tracking-[0.14em] text-[var(--text-3)]">
+          <p className="mt-5 text-[var(--fs-md)] leading-relaxed tracking-[0.14em] text-[var(--text-3)]">
             {cinema.tagline}
           </p>
         </div>
@@ -123,7 +123,7 @@ export default function Login() {
         >
           <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[var(--brass-line)] to-transparent" />
 
-          <label htmlFor="password" className="eyebrow mb-3 block !tracking-[0.28em]">
+          <label htmlFor="password" className="label !mb-3">
             影院密码
           </label>
           <div className="relative">
@@ -152,25 +152,25 @@ export default function Login() {
 
           <div className="mt-3 min-h-[22px]">
             {error ? (
-              <p className="flex items-center gap-1.5 text-[12px] text-[var(--danger-400)]">
+              <p className="flex items-center gap-1.5 text-[var(--fs-sm)] text-[var(--danger-400)]">
                 <Icon name="alert" size={13} />
                 {error}
               </p>
             ) : notice ? (
-              <p className="flex items-center gap-1.5 text-[12px] text-[var(--brass-300)]">
+              <p className="flex items-center gap-1.5 text-[var(--fs-sm)] text-[var(--brass-300)]">
                 <Icon name="clock" size={13} />
                 {notice}
               </p>
             ) : (
-              <p className="text-[11px] tracking-[0.06em] text-[var(--text-4)]">
-                按 Enter 入场 · 片库不会离开这台设备
+              <p className="text-[var(--fs-sm)] tracking-[0.06em] text-[var(--text-4)]">
+                按 Enter 入场
               </p>
             )}
           </div>
 
           <button
             type="submit"
-            className="btn btn-wine mt-3 h-[46px] w-full text-[13.5px] tracking-[0.14em]"
+            className="btn btn-wine mt-3 h-[46px] w-full text-[var(--fs-base)] tracking-[0.14em]"
             disabled={!password.trim() || loading}
           >
             {loading ? (
@@ -187,7 +187,7 @@ export default function Login() {
           </button>
         </form>
 
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-[var(--text-4)]">
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[var(--fs-sm)] text-[var(--text-4)]">
           <span className="flex items-center gap-1.5">
             <Icon name="shield" size={12} />
             片库只在本机

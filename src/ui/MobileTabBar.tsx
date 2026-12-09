@@ -29,7 +29,7 @@ export function MobileTabBar({ active }: { active: TabKey }) {
               key={tab.key}
               type="button"
               onClick={() => navigate(tab.path)}
-              className={`relative flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[10.5px] transition-colors ${
+              className={`relative flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[var(--fs-xs)] transition-colors ${
                 isActive ? 'text-[var(--rose-200)]' : 'text-[var(--text-3)]'
               }`}
               aria-current={isActive ? 'page' : undefined}

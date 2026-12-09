@@ -59,7 +59,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         }
       >
         {state?.options.message && (
-          <p className="text-[13px] leading-relaxed text-[var(--text-2)]">{state.options.message}</p>
+          <p className="text-[var(--fs-md)] leading-relaxed text-[var(--text-2)]">{state.options.message}</p>
         )}
       </Modal>
     </ConfirmContext.Provider>

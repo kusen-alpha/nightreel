@@ -7,6 +7,16 @@
    墨紫黑底 + 放映厅红灯 + 香槟金细线。
    页面只通过变量取色，不再直接写死色值。
    ========================================================================== */
+
+/* 自托管衬线：品牌与标题的唯一字体来源，不依赖设备是否装了宋体 */
+@font-face {
+  font-family: 'Nocturne Serif';
+  src: url('/fonts/nocturne-serif.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
 
@@ -26,9 +36,14 @@
   --line-3: rgba(255, 255, 255, 0.17);
 
   --text-1: #f4efe8;
-  --text-2: rgba(244, 239, 232, 0.72);
-  --text-3: rgba(244, 239, 232, 0.52);
-  --text-4: rgba(244, 239, 232, 0.36);
+  --text-2: rgba(244, 239, 232, 0.78);
+  --text-3: rgba(244, 239, 232, 0.62);
+  --text-4: rgba(244, 239, 232, 0.46);
+
+  /* 压在图片/视频之上的文字：只有三档，页面不再自写 text-white/40 */
+  --on-media-1: rgba(255, 255, 255, 0.92);
+  --on-media-2: rgba(255, 255, 255, 0.68);
+  --on-media-3: rgba(255, 255, 255, 0.55);
 
   /* 放映厅红灯：只做光，不做面 */
   --wine-700: #3d1119;
@@ -40,6 +55,11 @@
   --wine-soft: rgba(161, 59, 74, 0.13);
   --wine-line: rgba(161, 59, 74, 0.32);
   --wine-glow: rgba(161, 59, 74, 0.24);
+  /* 语义化的透明度档位：页面里不再自己写 rgba(161,59,74,…) */
+  --wine-faint: rgba(161, 59, 74, 0.05);
+  --wine-veil: rgba(161, 59, 74, 0.22);
+  --wine-halo: rgba(161, 59, 74, 0.35);
+  --wine-edge: rgba(161, 59, 74, 0.5);
 
   --brass-200: #f7e8ce;
   --brass-300: #ecd3ae;
@@ -61,11 +81,26 @@
 
   --font-sans: "Inter", "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC",
     "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "SimSun",
-    "STSong", Georgia, serif;
+  --font-serif: "Nocturne Serif", "Source Han Serif SC", "Noto Serif CJK SC",
+    "Songti SC", "STSong", "SimSun", Georgia, serif;
 
+  /* 字号阶梯：只允许在这五档里取值，页面不再各写各的 px */
+  --fs-2xs: 11px;
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-md: 13.5px;
+  --fs-base: 14px;
+  --fs-lg: 15px;
+
+  /* 标题阶梯：页面主标题 / 分区标题 / 卡片标题都从这四档取，不再散写 px */
+  --fs-display-xs: 17px;
+  --fs-display-sm: 22px;
+  --fs-display-md: 28px;
+  --fs-display-lg: 34px;
+
+  /* 圆角只有三档：控件 / 卡片 / 舞台，胶囊只留给 chip 与悬浮控制条 */
   --r-xs: 6px;
-  --r-sm: 9px;
+  --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
   --r-xl: 22px;
@@ -167,10 +202,14 @@ body::after {
   background-clip: content-box;
 }
 
+/* Safari 仍会绘制默认三角，和自绘的 chevron 叠在一起 */
+summary::-webkit-details-marker {
+  display: none;
+}
+
 :focus-visible {
   outline: 2px solid var(--wine-300);
-  outline-offset: 2px;
-}
+  outline-offset: 2px;}
 
 @layer components {
   .app-bg {
@@ -213,11 +252,11 @@ body::after {
   }
 
   .eyebrow {
-    font-size: 10px;
+    font-size: var(--fs-2xs);
     font-weight: 500;
-    letter-spacing: 0.4em;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: var(--text-4);
+    color: var(--text-3);
   }
 
   .headline-xl {
@@ -263,19 +302,37 @@ body::after {
       transform var(--dur-1) var(--ease-out);
   }
 
-  .btn:hover {
+  .btn:not(:disabled):hover {
     background: var(--surface-3);
     border-color: var(--line-3);
   }
 
-  .btn:active {
+  .btn:not(:disabled):active {
     transform: translateY(1px);
   }
 
+  /* 禁用态不整体降透明度：黄铜底一淡，深褐字就糊成一片（实测对比度 2.87:1） */
   .btn:disabled {
-    opacity: 0.45;
     cursor: not-allowed;
     transform: none;
+  }
+
+  .btn:disabled:not(.btn-primary):not(.btn-wine) {
+    opacity: 0.45;
+  }
+
+  .btn-primary:disabled {
+    background: transparent;
+    border-color: var(--brass-line);
+    color: var(--text-3);
+    box-shadow: none;
+  }
+
+  .btn-wine:disabled {
+    background: var(--wine-faint);
+    border-color: var(--wine-line);
+    color: var(--text-3);
+    box-shadow: none;
   }
 
   .btn-primary {
@@ -286,12 +343,14 @@ body::after {
     box-shadow: 0 8px 24px rgba(199, 156, 96, 0.16);
   }
 
-  .btn-primary:hover {
+  .btn-primary:not(:disabled):hover {
     background: linear-gradient(180deg, var(--brass-200) 0%, var(--brass-400) 100%);
     border-color: var(--brass-500);
     box-shadow: 0 10px 30px rgba(199, 156, 96, 0.26);
   }
 
+  /* 唯一允许大面积酒红的场景：开场（登录）。
+     其余可执行动作一律用黄铜 btn-primary；酒红只表达状态与光。 */
   .btn-wine {
     background: linear-gradient(180deg, var(--wine-400) 0%, var(--wine-500) 100%);
     border-color: var(--wine-600);
@@ -300,7 +359,7 @@ body::after {
     box-shadow: 0 10px 28px rgba(161, 59, 74, 0.24);
   }
 
-  .btn-wine:hover {
+  .btn-wine:not(:disabled):hover {
     background: linear-gradient(180deg, var(--wine-300) 0%, var(--wine-400) 100%);
     border-color: var(--wine-500);
     box-shadow: 0 12px 34px rgba(161, 59, 74, 0.34);
@@ -312,7 +371,7 @@ body::after {
     color: var(--text-2);
   }
 
-  .btn-ghost:hover {
+  .btn-ghost:not(:disabled):hover {
     background: var(--surface-2);
     border-color: var(--line-1);
     color: var(--text-1);
@@ -324,7 +383,7 @@ body::after {
     color: var(--danger-400);
   }
 
-  .btn-danger:hover {
+  .btn-danger:not(:disabled):hover {
     background: rgba(207, 111, 104, 0.2);
     border-color: var(--danger-500);
     color: #f3b1ab;
@@ -333,7 +392,7 @@ body::after {
   .btn-sm {
     height: 30px;
     padding: 0 10px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
   }
 
   .icon-btn {
@@ -352,7 +411,7 @@ body::after {
       border-color var(--dur-1) var(--ease-out);
   }
 
-  .icon-btn:hover {
+  .icon-btn:not(:disabled):hover {
     background: var(--surface-2);
     color: var(--text-1);
   }
@@ -374,7 +433,7 @@ body::after {
     border: 1px solid var(--line-2);
     background: rgba(5, 4, 7, 0.58);
     color: var(--text-1);
-    font-size: 13px;
+    font-size: var(--fs-base);
     font-family: inherit;
     transition: border-color var(--dur-1) var(--ease-out),
       box-shadow var(--dur-1) var(--ease-out),
@@ -430,7 +489,7 @@ body::after {
   .label {
     display: block;
     margin-bottom: 6px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--text-3);
   }
 
@@ -471,7 +530,7 @@ body::after {
     border: 1px solid var(--line-2);
     background: rgba(6, 5, 8, 0.5);
     color: var(--text-2);
-    font-size: 11px;
+    font-size: var(--fs-xs);
     white-space: nowrap;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -496,10 +555,10 @@ body::after {
   }
 
   .section-label {
-    font-size: 10.5px;
-    letter-spacing: 0.16em;
+    font-size: var(--fs-xs);
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--text-4);
+    color: var(--text-3);
   }
 
   .title-serif {
@@ -550,54 +609,12 @@ body::after {
   }
 
   .card-lift:hover {
-    transform: translateY(-6px);
+    transform: translateY(-4px);
     border-color: rgba(161, 59, 74, 0.38);
     box-shadow: var(--shadow-wine);
   }
 
-  /* 一层很淡的斜向高光扫过，像灯打在相纸上 */
-  .sheen {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .sheen::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    background: linear-gradient(
-      118deg,
-      transparent 32%,
-      rgba(255, 241, 224, 0.14) 46%,
-      rgba(255, 241, 224, 0.03) 54%,
-      transparent 68%
-    );
-    transform: translateX(-120%);
-    transition: transform 0.9s var(--ease-cinema);
-  }
-
-  .sheen:hover::after {
-    transform: translateX(120%);
-  }
-
   /* ---- 光影层 ------------------------------------------------------- */
-  /* 鼠标光斑：用一个固定尺寸图层做位移，改 transform 只走合成，不重绘整屏渐变 */
-  .cursor-glow {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 1;
-    width: 840px;
-    height: 840px;
-    margin: -420px 0 0 -420px;
-    pointer-events: none;
-    background: radial-gradient(circle, rgba(161, 59, 74, 0.1), transparent 62%);
-    transform: translate3d(var(--mx, 50vw), var(--my, 30vh), 0);
-    will-change: transform;
-  }
-
   .ambient-orb {
     position: absolute;
     border-radius: 999px;
@@ -698,6 +715,19 @@ body.blur-thumbs .thumb-protected:not(:hover) {
   transition: filter var(--dur-3) var(--ease-out);
 }
 
+/* 私密遮挡时整页只剩模糊暗块，补一层很淡的丝绒织纹当气质锚点 */
+body.privacy-on::after {
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.016) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 5px),
+    radial-gradient(
+      120% 90% at 50% 45%,
+      transparent 42%,
+      rgba(0, 0, 0, 0.22) 74%,
+      rgba(0, 0, 0, 0.46) 100%
+    );
+}
+
 /* 紧急隐藏：整块界面失焦，只留下一个可恢复的提示层 */
 .emergency-hide .app-scope {
   filter: blur(26px) saturate(0.45) brightness(0.5);
@@ -792,11 +822,6 @@ body.blur-thumbs .thumb-protected:not(:hover) {
 @keyframes progressFill {
   from { width: 0%; }
   to { width: 100%; }
-}
-
-@keyframes sheenSweep {
-  0% { transform: translateX(-120%); }
-  100% { transform: translateX(120%); }
 }
 
 .spinner {

@@ -3,12 +3,12 @@ import { createPortal } from 'react-dom'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../services/api'
 import { useAppStore } from '../store/appStore'
-import type { Gallery, Media } from '../types'
+import type { Gallery, GalleryListItem, Media } from '../types'
 import { EmptyState, Icon, LazyVideo, Skeleton, Spinner, useConfirm, useToast } from '../ui'
 import { useMasonryColumns } from '../hooks/useMasonryColumns'
 import { formatDateTime, formatDuration, formatMonthLabel, toDate } from '../utils/format'
 import { IMAGE_ACCEPT, VIDEO_ACCEPT, fileKind, uploadFiles } from '../utils/media'
-import { ROUTES, MEDIA_FOCUS_PARAM } from '../config/routes'
+import { ROUTES, MEDIA_FOCUS_PARAM, galleryDetailPath } from '../config/routes'
 
 const PAGE_SIZE = 60
 const VIEW_KEY = 'gallery-view'
@@ -327,15 +327,18 @@ export function Lightbox({
         className={`absolute inset-x-0 top-0 z-[72] flex shrink-0 items-center gap-2.5 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3 pb-10 pt-3 sm:gap-3 sm:px-4 ${controlsClass}`}
       >
         <span className="chip tabular-nums">
-          {index + 1} / {total}
+          第 {index + 1} 场 / 共 {total} 场
         </span>
         {queueMode && slideshow && (
           <span className="chip chip-wine hidden sm:inline-flex">连续放映</span>
         )}
-        <span className="hidden min-w-0 flex-1 truncate text-[12.5px] text-white/55 sm:block">
-          {current.name}
-        </span>
-        <span className="flex-1 sm:hidden" />
+        {current.caption ? (
+          <span className="hidden min-w-0 flex-1 truncate text-[var(--fs-md)] text-[var(--on-media-2)] sm:block">
+            {current.caption}
+          </span>
+        ) : (
+          <span className="min-w-0 flex-1" />
+        )}
 
         <div className="flex items-center gap-0.5 sm:gap-1">
           <button
@@ -367,38 +370,8 @@ export function Lightbox({
             <Icon name={isFullscreen ? 'minimize' : 'maximize'} size={16} />
           </button>
 
-          {/* 桌面端：次要操作直接铺开 */}
-          <button
-            type="button"
-            className={`icon-btn hidden sm:inline-flex ${isCover ? 'is-active' : ''}`}
-            onClick={() => onSetCover(current)}
-            disabled={isCover}
-            title="设为片单封面"
-            aria-label="设为片单封面"
-          >
-            <Icon name="star" size={16} />
-          </button>
-          <a
-            className="icon-btn hidden sm:inline-flex"
-            href={current.url}
-            download={current.name}
-            title="下载原文件"
-            aria-label="下载原文件"
-          >
-            <Icon name="download" size={16} />
-          </a>
-          <button
-            type="button"
-            className="icon-btn hidden hover:text-[var(--danger-400)] sm:inline-flex"
-            onClick={() => onDelete(current)}
-            title="删除"
-            aria-label="删除"
-          >
-            <Icon name="trash" size={16} />
-          </button>
-
-          {/* 移动端：收进更多菜单，顶栏只留高频操作 */}
-          <div className="relative sm:hidden">
+          {/* 设为封面 / 下载 / 删除都是低频动作，统一收进更多菜单，顶栏只留高频操作 */}
+          <div className="relative">
             <button
               type="button"
               className={`icon-btn ${moreOpen ? 'is-active' : ''}`}
@@ -414,7 +387,7 @@ export function Lightbox({
                 <div className="absolute right-0 top-11 z-10 w-[152px] overflow-hidden rounded-[var(--r-sm)] border border-white/10 bg-[rgba(14,11,19,0.97)] shadow-[var(--shadow-2)] backdrop-blur-xl">
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[12.5px] text-white/80 active:bg-white/5 disabled:opacity-40"
+                    className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[var(--fs-md)] text-[var(--on-media-1)] hover:bg-white/5 disabled:opacity-40"
                     disabled={isCover}
                     onClick={() => {
                       setMoreOpen(false)
@@ -425,7 +398,7 @@ export function Lightbox({
                     {isCover ? '已是封面' : '设为封面'}
                   </button>
                   <a
-                    className="flex w-full items-center gap-2.5 border-t border-white/[0.07] px-3 py-2.5 text-left text-[12.5px] text-white/80 active:bg-white/5"
+                    className="flex w-full items-center gap-2.5 border-t border-white/[0.07] px-3 py-2.5 text-left text-[var(--fs-md)] text-[var(--on-media-1)] hover:bg-white/5"
                     href={current.url}
                     download={current.name}
                     onClick={() => setMoreOpen(false)}
@@ -435,7 +408,7 @@ export function Lightbox({
                   </a>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2.5 border-t border-white/[0.07] px-3 py-2.5 text-left text-[12.5px] text-[var(--danger-400)] active:bg-white/5"
+                    className="flex w-full items-center gap-2.5 border-t border-white/[0.07] px-3 py-2.5 text-left text-[var(--fs-md)] text-[var(--danger-400)] hover:bg-white/5"
                     onClick={() => {
                       setMoreOpen(false)
                       onDelete(current)
@@ -502,7 +475,7 @@ export function Lightbox({
         className={`absolute inset-x-0 bottom-0 z-[72] bg-gradient-to-t from-black/92 via-black/62 to-transparent px-4 pb-3 pt-12 ${controlsClass}`}
       >
         <div className="mx-auto max-w-[1180px]">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-white/40">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[var(--fs-sm)] text-[var(--text-3)]">
             <span>{formatDateTime(current.createdAt)}</span>
             {current.width && current.height ? (
               <span className="tabular-nums">
@@ -524,7 +497,7 @@ export function Lightbox({
                 title="上一部"
                 aria-label="上一张"
               >
-                <Icon name="chevron-up" size={17} />
+                <Icon name="chevron-left" size={17} />
               </button>
               <button
                 type="button"
@@ -554,7 +527,7 @@ export function Lightbox({
                 title="下一部"
                 aria-label="下一张"
               >
-                <Icon name="chevron-down" size={17} />
+                <Icon name="chevron-right" size={17} />
               </button>
             </div>
           </div>
@@ -657,7 +630,7 @@ function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onTog
       className={`group relative overflow-hidden rounded-[var(--r-md)] border bg-[var(--ink-850)] transition-colors ${
         active
           ? 'border-[var(--wine-400)] ring-2 ring-[var(--wine-glow)]'
-          : 'border-[var(--line-1)] hover:border-[rgba(161,59,74,0.5)]'
+          : 'border-[var(--line-1)] hover:border-[var(--wine-edge)]'
       }`}
       style={{ aspectRatio: ratio }}
       onMouseEnter={startPreview}
@@ -697,7 +670,7 @@ function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onTog
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-[var(--text-4)]">
             <Icon name="video" size={22} />
-            <span className="text-[10.5px]">视频</span>
+            <span className="text-[var(--fs-xs)]">视频</span>
           </div>
         )}
 
@@ -720,14 +693,14 @@ function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onTog
         {item.type === 'video' && (
           <>
             <span
-              className={`absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white/90 backdrop-blur-sm transition-all duration-300 group-hover:scale-110 ${
+              className={`absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-[var(--on-media-1)] backdrop-blur-sm transition-all duration-300 group-hover:scale-110 ${
                 previewing ? 'opacity-0' : ''
               }`}
             >
               <Icon name="play" size={14} />
             </span>
             {item.duration ? (
-              <span className="absolute bottom-1.5 right-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] tabular-nums text-white/85">
+              <span className="absolute bottom-1.5 right-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[var(--fs-xs)] tabular-nums text-[var(--on-media-1)]">
                 {formatDuration(item.duration)}
               </span>
             ) : null}
@@ -735,7 +708,7 @@ function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onTog
         )}
 
         {item.caption && (
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2.5 pb-2 pt-8 text-[11px] leading-snug text-white/85 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-2.5 pb-2 pt-8 text-[var(--fs-sm)] leading-snug text-[var(--on-media-1)] opacity-0 transition-opacity duration-300 group-hover:opacity-100">
             {item.caption}
           </span>
         )}
@@ -753,7 +726,7 @@ function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onTog
           className={`absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur transition-all ${
             item.favorite
               ? 'border-[var(--wine-line)] bg-[rgba(125,39,53,0.55)] text-[var(--rose-200)]'
-              : 'border-white/15 bg-black/35 text-white/55 opacity-100 hover:text-white md:opacity-0 md:group-hover:opacity-100'
+              : 'border-white/15 bg-black/35 text-[var(--on-media-3)] opacity-100 hover:text-[var(--on-media-1)] md:opacity-0 md:group-hover:opacity-100'
           }`}
           aria-label={item.favorite ? '取消收藏' : '标记收藏'}
           title={item.favorite ? '取消收藏' : '标记收藏'}
@@ -764,7 +737,7 @@ function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onTog
 
       {selectionMode && (
         <span
-          className={`pointer-events-none absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border text-[10px] ${
+          className={`pointer-events-none absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border text-[var(--fs-xs)] ${
             active
               ? 'border-[var(--rose-200)] bg-[var(--wine-400)] text-white'
               : 'border-white/50 bg-black/40 text-transparent'
@@ -888,6 +861,29 @@ export default function GalleryDetail() {
       cancelled = true
     }
   }, [id, toast, navigate])
+
+  const [otherGalleries, setOtherGalleries] = useState<GalleryListItem[]>([])
+
+  // 片单之间也要能横向换场，不必每次都退回列表页
+  useEffect(() => {
+    let cancelled = false
+    api.galleries
+      .list()
+      .then(list => {
+        if (!cancelled) setOtherGalleries(list)
+      })
+      .catch(() => {
+        /* 取不到只影响推荐，不打断当前放映 */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const siblings = useMemo(
+    () => otherGalleries.filter(item => item.id !== id && item.mediaCount > 0).slice(0, 8),
+    [otherGalleries, id]
+  )
 
   const loadMore = useCallback(async () => {
     if (!id || !hasMore || !cursor || loadingMoreRef.current) return
@@ -1026,7 +1022,7 @@ export default function GalleryDetail() {
     async (item: Media) => {
       const ok = await confirm({
         title: '删除这部影片',
-        message: `「${item.name}」将从磁盘删除，无法恢复。`,
+        message: `「${item.name}」将被永久删除，无法恢复。`,
         tone: 'danger',
         confirmText: '删除'
       })
@@ -1150,8 +1146,8 @@ export default function GalleryDetail() {
               <Skeleton className="mt-3 h-8 w-2/3 max-w-[320px]" />
               <Skeleton className="mt-3 h-3 w-full max-w-[420px]" />
               <div className="mt-4 flex flex-wrap gap-2">
-                <Skeleton className="h-9 w-28 rounded-full" />
-                <Skeleton className="h-9 w-24 rounded-full" />
+                <Skeleton className="h-9 w-28 rounded-[var(--r-sm)]" />
+                <Skeleton className="h-9 w-24 rounded-[var(--r-sm)]" />
               </div>
             </div>
           </div>
@@ -1225,11 +1221,7 @@ export default function GalleryDetail() {
           </button>
 
           <div className="min-w-0">
-            <h1 className="display truncate text-[16px] text-[var(--text-1)]">{gallery.name}</h1>
-            <p className="flex items-center gap-1.5 text-[11px] text-[var(--text-4)]">
-              <span className="h-1 w-1 rounded-full bg-[var(--wine-300)] shadow-[0_0_6px_var(--wine-glow)]" />
-              {gallery.mediaCount > 0 ? `${gallery.mediaCount} 部影片` : '空片单'}
-            </p>
+            <h1 className="truncate text-[var(--fs-md)] text-[var(--text-3)]">片单</h1>
           </div>
 
           <div className="ml-auto flex items-center gap-1.5">
@@ -1278,7 +1270,7 @@ export default function GalleryDetail() {
 
             <button
               type="button"
-              className="btn btn-primary h-9 rounded-full px-3 sm:px-4"
+              className="btn btn-primary h-9 px-3 sm:px-4"
               onClick={() => inputRef.current?.click()}
               disabled={!!uploading}
             >
@@ -1310,17 +1302,20 @@ export default function GalleryDetail() {
                   muted
                   playsInline
                   preload="metadata"
-                  className="media-protected h-full w-full scale-110 object-cover opacity-25 blur-2xl"
+                  className="media-protected h-full w-full scale-110 object-cover opacity-30 blur-2xl"
                 />
               ) : (
                 <img
                   src={gallery.cover}
                   alt=""
-                  className="media-protected h-full w-full scale-110 object-cover opacity-25 blur-2xl"
+                  className="media-protected h-full w-full scale-110 object-cover opacity-30 blur-2xl"
                 />
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-[#070509] via-[#070509]/75 to-[#070509]/35" />
               <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--brass-line)] to-transparent" />
+              {/* 幕布顶光 + 海报背后的光晕：让这一屏也像在放映厅里 */}
+              <div className="absolute inset-x-0 top-0 h-28 bg-[radial-gradient(80%_100%_at_50%_0%,rgba(247,232,206,0.07),transparent_72%)]" />
+              <div className="absolute -left-12 top-1/2 h-[260px] w-[260px] -translate-y-1/2 rounded-full bg-[var(--wine-halo)] opacity-50 blur-[80px]" />
             </div>
           ) : (
             <div
@@ -1328,7 +1323,7 @@ export default function GalleryDetail() {
               aria-hidden="true"
               style={{
                 background:
-                  'radial-gradient(800px 320px at 15% 120%, rgba(161,59,74,0.22), transparent 60%), linear-gradient(160deg, #120e17 0%, #070509 75%)'
+                  'radial-gradient(800px 320px at 15% 120%, var(--wine-veil), transparent 60%), linear-gradient(160deg, #120e17 0%, #070509 75%)'
               }}
             />
           )}
@@ -1360,16 +1355,16 @@ export default function GalleryDetail() {
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="eyebrow">Now Playing · Playlist</p>
+              <p className="eyebrow">正在放映</p>
               <h1 className="headline-lg mt-2 text-balance text-[var(--text-1)]">{gallery.name}</h1>
 
               {gallery.description && (
-                <p className="mt-2 max-w-[62ch] text-[12.5px] leading-relaxed text-[var(--text-2)]">
+                <p className="mt-2 max-w-[62ch] text-[var(--fs-md)] leading-relaxed text-[var(--text-2)]">
                   {gallery.description}
                 </p>
               )}
 
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-3)]">
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-[var(--fs-sm)] text-[var(--text-3)]">
                 <span className="chip">{gallery.mediaCount} 部影片</span>
                 {onlyFavorites && (
                   <span className="chip chip-wine">{displayMedia.length} 部收藏</span>
@@ -1379,15 +1374,15 @@ export default function GalleryDetail() {
 
               {media.length > 0 && (
                 <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <button type="button" className="btn btn-wine h-9 rounded-full px-4" onClick={playAll}>
+                  <button type="button" className="btn btn-primary h-9 px-4" onClick={playAll}>
                     <Icon name="play" size={14} />
                     播放全部
                   </button>
-                  <button type="button" className="btn h-9 rounded-full px-3.5" onClick={playRandom}>
+                  <button type="button" className="btn h-9 px-3.5" onClick={playRandom}>
                     <Icon name="sparkles" size={14} />
                     随机一部
                   </button>
-                  <span className="text-[11px] text-[var(--text-4)]">
+                  <span className="hidden text-[var(--fs-sm)] text-[var(--text-4)] sm:inline">
                     连续放映 · 图片每 {Math.max(2, settings.slideshowInterval)} 秒切换，影片播完续映
                   </span>
                 </div>
@@ -1395,16 +1390,23 @@ export default function GalleryDetail() {
             </div>
           </div>
 
-          {/* 底边胶片孔：一条很轻的齿孔线，像银幕下沿的胶片 */}
+          {/* 银幕下沿：一条极细的黄铜反光，替代容易被读成剪裁虚线的齿孔 */}
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] opacity-40"
+            className="pointer-events-none absolute inset-x-10 bottom-0 h-px opacity-70"
             aria-hidden="true"
             style={{
               backgroundImage:
-                'repeating-linear-gradient(90deg, rgba(236,211,174,0.45) 0 10px, transparent 10px 22px)'
+                'linear-gradient(90deg, transparent, var(--brass-line) 20%, var(--brass-line) 80%, transparent)'
             }}
           />
         </section>
+
+        {/* 幕布落下来的光池：让栅格不是凭空压在黑底上 */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none h-8"
+          style={{ background: 'radial-gradient(62% 130% at 50% 0%, rgba(236,211,174,0.06), transparent 74%)' }}
+        />
 
         {media.length === 0 ? (
           <div className="panel mt-2">
@@ -1465,8 +1467,8 @@ export default function GalleryDetail() {
                   aria-hidden="true"
                 />
                 <div className="mb-4 flex items-end gap-4">
-                  <h2 className="display text-[30px] leading-none text-[var(--text-1)]">{group[0]}</h2>
-                  <span className="mb-1 text-[11px] text-[var(--text-4)]">{group[1].length} 部影片</span>
+                  <h2 className="display text-[var(--fs-display-md)] leading-none text-[var(--text-1)]">{group[0]}</h2>
+                  <span className="mb-1 text-[var(--fs-sm)] text-[var(--text-4)]">{group[1].length} 部影片</span>
                   <span className="mb-2 h-px flex-1 bg-gradient-to-r from-[var(--line-2)] to-transparent" />
                 </div>
 
@@ -1491,15 +1493,72 @@ export default function GalleryDetail() {
 
         <div ref={sentinelRef} className="h-8" />
         {loadingMore && (
-          <div className="flex items-center justify-center gap-2 py-3 text-[12px] text-[var(--text-4)]">
+          <div className="flex items-center justify-center gap-2 py-3 text-[var(--fs-sm)] text-[var(--text-4)]">
             <Spinner size={15} />
             加载更多
           </div>
         )}
         {!hasMore && displayMedia.length > 0 && (
-          <p className="py-4 text-center text-[10.5px] uppercase tracking-[0.3em] text-[var(--text-4)]">
-            End of reel
-          </p>
+          <>
+            {/* 片尾：栅格向下沉进黑场，再打一行场记 */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none mt-6 h-24"
+              style={{
+                background: 'linear-gradient(180deg, transparent, rgba(7,5,9,0.82) 58%, #070509)'
+              }}
+            />
+            <p className="pb-1 text-center text-[var(--fs-xs)] uppercase tracking-[0.3em] text-[var(--text-4)]">
+              End of reel
+            </p>
+          </>
+        )}
+
+        {siblings.length > 0 && (
+          <section className="mt-10 border-t border-[var(--line-1)] pt-6">
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 className="display text-[var(--fs-display-xs)] text-[var(--text-1)]">别的片单</h2>
+              <button
+                type="button"
+                className="text-[var(--fs-sm)] text-[var(--text-3)] transition-colors hover:text-[var(--text-1)]"
+                onClick={() => navigate(ROUTES.gallery)}
+              >
+                全部片单 →
+              </button>
+            </div>
+            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              {siblings.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigate(galleryDetailPath(item.id))}
+                  className="group w-[104px] shrink-0 text-left"
+                >
+                  <span className="relative block aspect-[3/4] overflow-hidden rounded-[var(--r-md)] border border-[var(--line-1)] bg-[var(--ink-850)]">
+                    {item.cover ? (
+                      <img
+                        src={item.cover}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="thumb-protected media-protected h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-[var(--text-4)]">
+                        <Icon name="film" size={18} />
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-1.5 block truncate text-[var(--fs-sm)] text-[var(--text-2)]">
+                    {item.name}
+                  </span>
+                  <span className="block text-[var(--fs-xs)] text-[var(--text-4)]">
+                    {item.mediaCount} 部影片
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
         )}
       </main>
 
@@ -1520,15 +1579,15 @@ export default function GalleryDetail() {
         <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-[rgba(4,3,6,0.78)] backdrop-blur-sm">
           <div className="rounded-[var(--r-xl)] border border-dashed border-[var(--wine-line)] bg-[rgba(12,9,16,0.92)] px-12 py-10 text-center shadow-[var(--shadow-wine)]">
             <Icon name="upload" size={28} className="mx-auto mb-3 text-[var(--rose-200)]" />
-            <p className="display text-[20px] text-[var(--text-1)]">松手，加入片单</p>
-            <p className="mt-1.5 text-[12px] text-[var(--text-3)]">支持图片与视频，可一次拖入多个</p>
+            <p className="display text-[var(--fs-display-sm)] text-[var(--text-1)]">松手，加入片单</p>
+            <p className="mt-1.5 text-[var(--fs-sm)] text-[var(--text-3)]">支持图片与视频，可一次拖入多个</p>
           </div>
         </div>
       )}
 
       {uploading && (
         <div className="fixed bottom-5 left-1/2 z-40 w-[min(420px,calc(100vw-32px))] -translate-x-1/2 rounded-[var(--r-md)] border border-[var(--line-2)] bg-[rgba(12,9,16,0.95)] px-4 py-3 shadow-[var(--shadow-2)] backdrop-blur">
-          <div className="mb-2 flex items-center justify-between text-[12px] text-[var(--text-2)]">
+          <div className="mb-2 flex items-center justify-between text-[var(--fs-sm)] text-[var(--text-2)]">
             <span>
               正在入库 {uploading.done} / {uploading.total}
             </span>
@@ -1545,7 +1604,7 @@ export default function GalleryDetail() {
 
       {selectionMode && (
         <div className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-[var(--r-pill)] border border-[var(--line-2)] bg-[rgba(12,9,16,0.95)] px-3 py-2 shadow-[var(--shadow-2)] backdrop-blur">
-          <span className="px-2 text-[12.5px] text-[var(--text-2)]">已选 {selected.size} 部</span>
+          <span className="px-2 text-[var(--fs-md)] text-[var(--text-2)]">已选 {selected.size} 部</span>
           <button
             type="button"
             className="btn btn-sm btn-ghost"

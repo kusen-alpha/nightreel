@@ -158,8 +158,8 @@ function Shell() {
             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[var(--wine-line)] bg-[var(--wine-soft)] text-[var(--rose-200)]">
               <Icon name="lock" size={22} />
             </div>
-            <p className="display text-[24px] text-[var(--text-1)]">已经藏好了</p>
-            <p className="mt-2 text-[12.5px] text-[var(--text-3)]">
+            <p className="display text-[var(--fs-display-sm)] text-[var(--text-1)]">已经藏好了</p>
+            <p className="mt-2 text-[var(--fs-md)] text-[var(--text-3)]">
               按 Ctrl / ⌘ + Shift + H 恢复界面
             </p>
             <button

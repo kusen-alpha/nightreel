@@ -15,13 +15,28 @@ const LOCK_OPTIONS = [
   { value: 30, label: '30 分钟后' }
 ]
 
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+function Section({
+  label,
+  hint,
+  accent,
+  children
+}: {
+  label: string
+  hint?: string
+  accent?: boolean
+  children: React.ReactNode
+}) {
   return (
-    <section className="panel overflow-hidden px-4 py-1">
-      <div className="border-b border-[var(--line-1)] py-3">
-        <span className="section-label">{label}</span>
-      </div>
-      {children}
+    <section
+      className={`panel overflow-hidden ${
+        accent ? 'border-[var(--wine-line)] bg-[rgba(125,39,53,0.08)]' : ''
+      }`}
+    >
+      <header className="px-5 pb-3.5 pt-4">
+        <h2 className="display text-[var(--fs-display-xs)] text-[var(--text-1)]">{label}</h2>
+        {hint && <p className="mt-1 text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">{hint}</p>}
+      </header>
+      <div className="border-t border-[var(--line-1)] px-5">{children}</div>
     </section>
   )
 }
@@ -36,7 +51,7 @@ function RotationProgress({ job }: { job: MediaKeyRotationJob }) {
   const percent = rotationPercent(job)
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-[12px] text-[var(--text-2)]">
+      <div className="flex items-center justify-between text-[var(--fs-sm)] text-[var(--text-2)]">
         <span>正在逐个文件重新加密</span>
         <span className="tabular-nums">{percent}%</span>
       </div>
@@ -53,11 +68,11 @@ function RotationProgress({ job }: { job: MediaKeyRotationJob }) {
           style={{ width: `${percent}%` }}
         />
       </div>
-      <p className="tabular-nums text-[11.5px] text-[var(--text-3)]">
+      <p className="tabular-nums text-[var(--fs-sm)] text-[var(--text-3)]">
         {job.doneFiles} / {job.totalFiles} 个文件 · {formatBytes(job.doneBytes)} / {formatBytes(job.totalBytes)}
       </p>
       {job.current && (
-        <p className="truncate text-[11.5px] text-[var(--text-4)]" title={job.current}>
+        <p className="truncate text-[var(--fs-sm)] text-[var(--text-4)]" title={job.current}>
           {job.current}
         </p>
       )}
@@ -236,13 +251,16 @@ export default function Settings() {
           >
             <Icon name="arrow-left" size={16} />
           </button>
-          <h1 className="display text-[16px] tracking-[0.08em] text-[var(--text-1)]">设置</h1>
-          <span className="ml-2 text-[11px] text-[var(--text-4)]">改动会立即保存</span>
+          <h1 className="display text-[var(--fs-display-xs)] tracking-[0.08em] text-[var(--text-1)]">设置</h1>
+          <span className="ml-2 text-[var(--fs-sm)] text-[var(--text-4)]">改动会立即保存</span>
         </div>
       </header>
 
       <main className="mx-auto max-w-[860px] space-y-4 px-4 py-6 pb-28 lg:px-6 md:pb-6">
-        <Section label="我的影院">
+        <Section
+          label="我的影院"
+          hint="名称和标语会出现在登录页与片单页顶部，只保存在这台设备上。"
+        >
           <div className="grid gap-3 py-4 sm:grid-cols-2">
             <div>
               <label htmlFor="cinema-name" className="label">
@@ -281,12 +299,9 @@ export default function Settings() {
               />
             </div>
           </div>
-          <p className="border-t border-[var(--line-1)] py-3 text-[12px] leading-relaxed text-[var(--text-3)]">
-            名称和标语会出现在登录页与片单页顶部，只保存在这台设备上。
-          </p>
         </Section>
 
-        <Section label="播放与预览">
+        <Section label="放映" hint="打开灯箱时的默认行为，也决定连续放映的节奏。">
           <div className="divide-y divide-[var(--line-1)]">
             <Toggle
               checked={settings.autoPlayVideo}
@@ -309,8 +324,8 @@ export default function Settings() {
 
             <div className="flex items-center justify-between gap-4 py-3.5">
               <div>
-                <p className="text-[13px] text-[var(--text-1)]">放映切换间隔</p>
-                <p className="mt-0.5 text-[12px] text-[var(--text-3)]">图片停留多久切到下一部，连续放映也按这个节奏。</p>
+                <p className="text-[var(--fs-md)] text-[var(--text-1)]">放映切换间隔</p>
+                <p className="mt-0.5 text-[var(--fs-sm)] text-[var(--text-3)]">图片停留多久切到下一部，连续放映也按这个节奏。</p>
               </div>
               <div className="flex shrink-0 gap-1 rounded-[var(--r-pill)] border border-[var(--line-1)] bg-[var(--surface-1)] p-0.5">
                 {intervalOptions.map(value => (
@@ -318,7 +333,7 @@ export default function Settings() {
                     key={value}
                     type="button"
                     onClick={() => void patch('slideshowInterval', value)}
-                    className={`h-7 w-11 rounded-[var(--r-pill)] text-[11.5px] tabular-nums transition-colors ${
+                    className={`h-7 w-11 rounded-[var(--r-pill)] text-[var(--fs-sm)] tabular-nums transition-colors ${
                       settings.slideshowInterval === value
                         ? 'bg-[var(--wine-soft)] text-[var(--rose-200)] shadow-[inset_0_0_0_1px_var(--wine-line)]'
                         : 'text-[var(--text-3)] hover:text-[var(--text-1)]'
@@ -332,11 +347,55 @@ export default function Settings() {
           </div>
         </Section>
 
-        <Section label="界面">
+        <Section
+          label="私密空间"
+          hint="离开设备时自动退场；需要时，一键让整个界面失焦。"
+          accent
+        >
           <div className="flex items-center justify-between gap-4 py-3.5">
             <div>
-              <p className="text-[13px] text-[var(--text-1)]">每行片单数量</p>
-              <p className="mt-0.5 text-[12px] text-[var(--text-3)]">决定列表页的密度，窄屏会自动减少。</p>
+              <p className="text-[var(--fs-base)] text-[var(--text-1)]">无操作自动锁定</p>
+              <p className="mt-0.5 text-[var(--fs-sm)] text-[var(--text-3)]">离开设备时自动退回登录页，并关闭隐私遮挡。</p>
+            </div>
+            <select
+              className="select w-[132px] shrink-0 cursor-pointer"
+              value={settings.autoLockMinutes}
+              onChange={event => void patch('autoLockMinutes', Number(event.target.value))}
+              aria-label="自动锁定时间"
+            >
+              {LOCK_OPTIONS.map(option => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 border-t border-[var(--line-1)] py-3.5">
+            <div>
+              <p className="text-[var(--fs-base)] text-[var(--text-1)]">快速隐藏</p>
+              <p className="mt-0.5 text-[var(--fs-sm)] text-[var(--text-3)]">
+                任何时候按下快捷键，整个界面会立刻失焦，再按一次恢复。
+              </p>
+            </div>
+            <kbd className="shrink-0 rounded-[var(--r-xs)] border border-[var(--line-2)] bg-[var(--surface-2)] px-2.5 py-1.5 text-[var(--fs-sm)] tracking-[0.06em] text-[var(--text-2)]">
+              Ctrl / ⌘ + Shift + H
+            </kbd>
+          </div>
+
+          <div className="border-t border-[var(--line-1)] py-3">
+            <p className="text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">
+              隐私遮挡开启后，片单与影片缩略图会被模糊处理；进入详情页并点击预览才会清晰显示。
+              该开关在片单页顶部随时可以切换。
+            </p>
+          </div>
+        </Section>
+
+        <Section label="界面" hint="列表要摆多密，预览要不要先遮起来。">
+          <div className="flex items-center justify-between gap-4 py-3.5">
+            <div>
+              <p className="text-[var(--fs-base)] text-[var(--text-1)]">每行片单数量</p>
+              <p className="mt-0.5 text-[var(--fs-sm)] text-[var(--text-3)]">决定列表页的密度，窄屏会自动减少。</p>
             </div>
             <div className="flex shrink-0 gap-1 rounded-[var(--r-pill)] border border-[var(--line-1)] bg-[var(--surface-1)] p-0.5">
               {[3, 4, 5].map(value => (
@@ -344,7 +403,7 @@ export default function Settings() {
                   key={value}
                   type="button"
                   onClick={() => void patch('galleriesPerRow', value)}
-                  className={`h-7 w-8 rounded-[var(--r-pill)] text-[12px] transition-colors ${
+                  className={`h-7 w-8 rounded-[var(--r-pill)] text-[var(--fs-sm)] transition-colors ${
                     settings.galleriesPerRow === value
                       ? 'bg-[var(--wine-soft)] text-[var(--rose-200)] shadow-[inset_0_0_0_1px_var(--wine-line)]'
                       : 'text-[var(--text-3)] hover:text-[var(--text-1)]'
@@ -366,57 +425,19 @@ export default function Settings() {
           </div>
         </Section>
 
-        <Section label="私密空间">
-          <div className="flex items-center justify-between gap-4 py-3.5">
-            <div>
-              <p className="text-[13px] text-[var(--text-1)]">无操作自动锁定</p>
-              <p className="mt-0.5 text-[12px] text-[var(--text-3)]">离开设备时自动退回登录页，并关闭隐私遮挡。</p>
-            </div>
-            <select
-              className="select w-[132px] shrink-0 cursor-pointer"
-              value={settings.autoLockMinutes}
-              onChange={event => void patch('autoLockMinutes', Number(event.target.value))}
-              aria-label="自动锁定时间"
-            >
-              {LOCK_OPTIONS.map(option => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center justify-between gap-4 border-t border-[var(--line-1)] py-3.5">
-            <div>
-              <p className="text-[13px] text-[var(--text-1)]">快速隐藏</p>
-              <p className="mt-0.5 text-[12px] text-[var(--text-3)]">
-                任何时候按下快捷键，整个界面会立刻失焦，再按一次恢复。
-              </p>
-            </div>
-            <kbd className="shrink-0 rounded-[var(--r-xs)] border border-[var(--line-2)] bg-[var(--surface-2)] px-2.5 py-1.5 text-[11px] tracking-[0.06em] text-[var(--text-2)]">
-              Ctrl / ⌘ + Shift + H
-            </kbd>
-          </div>
-
-          <div className="border-t border-[var(--line-1)] py-3">
-            <p className="text-[12px] leading-relaxed text-[var(--text-3)]">
-              隐私遮挡开启后，片单与影片缩略图会被模糊处理；进入详情页并点击预览才会清晰显示。
-              该开关在片单页顶部随时可以切换。
-            </p>
-          </div>
-        </Section>
-
-        <Section label="媒体加密">
+        <Section
+          label="胶片保险库"
+          hint="媒体以 AES-256 加密存放在本机，只有登录后的解密路由能读到内容。"
+        >
           <div className="flex items-center justify-between gap-4 py-3.5">
             <div className="min-w-0">
-              <p className="text-[13px] text-[var(--text-1)]">文件密钥</p>
-              <p className="mt-0.5 break-all text-[12px] leading-relaxed text-[var(--text-3)]">
+              <p className="text-[var(--fs-base)] text-[var(--text-1)]">加密密钥</p>
+              <p className="mt-0.5 break-all text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">
                 {keyInfo ? (
                   <>
-                    指纹{' '}
+                    {keyInfo.source === 'env' ? '由环境变量托管' : '保存在本机'}
+                    {' · 指纹 '}
                     <span className="tabular-nums text-[var(--text-2)]">{keyInfo.fingerprint}</span>
-                    {' · '}
-                    {keyInfo.source === 'env' ? '来自环境变量 MEDIA_KEY' : '保存在 storage/db/media.key'}
                   </>
                 ) : (
                   '读取中…'
@@ -439,25 +460,25 @@ export default function Settings() {
           </div>
 
           <div className="border-t border-[var(--line-1)] py-3">
-            <p className="text-[12px] leading-relaxed text-[var(--text-3)]">
+            <p className="text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">
               {keyInfo
                 ? `已加密 ${keyInfo.stats.encryptedFiles} / ${keyInfo.stats.totalFiles} 个文件，共 ${formatBytes(keyInfo.stats.encryptedBytes)}。`
                 : '正在统计加密文件…'}
               {' '}系统始终只使用一把密钥：全部文件重新加密成功后才会写入新密钥，旧密钥随即失效。
             </p>
             {keyInfo && !keyInfo.canRotate && (
-              <p className="mt-2 text-[12px] leading-relaxed text-[var(--brass-300)]">
+              <p className="mt-2 text-[var(--fs-sm)] leading-relaxed text-[var(--brass-300)]">
                 密钥由环境变量托管，需修改 .env 里的 MEDIA_KEY 后重启服务，无法在这里更换。
               </p>
             )}
             {keyInfo?.pending && !rotating && (
               <div className="mt-3 rounded-[var(--r-md)] border border-[var(--wine-line)] bg-[var(--wine-soft)] p-3">
-                <p className="text-[12px] leading-relaxed text-[var(--rose-200)]">
+                <p className="text-[var(--fs-sm)] leading-relaxed text-[var(--rose-200)]">
                   上次的密钥更换没有完成：新密钥已生成但尚未生效，旧密钥仍在工作。必须完成剩余文件后才能正常使用。
                 </p>
                 <div className="mt-2 flex items-center gap-2">
                   {keyInfo.pendingFingerprint && (
-                    <span className="tabular-nums text-[11.5px] text-[var(--text-3)]">
+                    <span className="tabular-nums text-[var(--fs-sm)] text-[var(--text-3)]">
                       待生效 {keyInfo.pendingFingerprint}
                     </span>
                   )}
@@ -468,6 +489,25 @@ export default function Settings() {
                 </div>
               </div>
             )}
+
+            <details className="group mt-3 border-t border-[var(--line-1)] pt-3">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-[var(--fs-sm)] text-[var(--text-3)] transition-colors hover:text-[var(--text-1)]">
+                <Icon name="chevron-right" size={12} className="transition-transform group-open:rotate-90" />
+                技术细节与备份
+              </summary>
+              <div className="mt-2 space-y-2 pb-1 text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">
+                <p>
+                  影片存放在 <code className="text-[var(--text-2)]">storage/uploads/</code>
+                  （images、videos、thumbs），数据库为{' '}
+                  <code className="text-[var(--text-2)]">storage/db/gallery.db</code>，密钥为{' '}
+                  <code className="text-[var(--text-2)]">storage/db/media.key</code>。
+                </p>
+                <p>
+                  备份整个 <code className="text-[var(--text-2)]">storage/</code> 目录即可完整迁移；
+                  密钥与上传目录必须一起备份，缺一不可。
+                </p>
+              </div>
+            </details>
           </div>
 
           {rotating && job && (
@@ -477,7 +517,7 @@ export default function Settings() {
           )}
         </Section>
 
-        <Section label="账户">
+        <Section label="账户" hint="密码只保存在本机，忘记后无法找回。">
           <form onSubmit={submitPassword} className="py-3.5">
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
@@ -523,7 +563,7 @@ export default function Settings() {
             </div>
 
             {passwordError && (
-              <p className="mt-2 flex items-center gap-1.5 text-[12px] text-[var(--danger-400)]">
+              <p className="mt-2 flex items-center gap-1.5 text-[var(--fs-sm)] text-[var(--danger-400)]">
                 <Icon name="alert" size={13} />
                 {passwordError}
               </p>
@@ -547,7 +587,7 @@ export default function Settings() {
         </Section>
 
         <Section label="只属于这台设备">
-          <ul className="space-y-3 py-4 text-[12.5px] leading-relaxed text-[var(--text-2)]">
+          <ul className="space-y-3 py-4 text-[var(--fs-md)] leading-relaxed text-[var(--text-2)]">
             <li className="flex gap-3">
               <Icon name="shield" size={15} className="mt-0.5 shrink-0 text-[var(--rose-200)]" />
               <span>
@@ -565,23 +605,6 @@ export default function Settings() {
               <span>忘记密码无法找回，只能重置为初始状态，片单内容会一并丢失。请记得备份。</span>
             </li>
           </ul>
-
-          <details className="group border-t border-[var(--line-1)] py-3">
-            <summary className="flex cursor-pointer list-none items-center gap-2 text-[12px] text-[var(--text-3)] transition-colors hover:text-[var(--text-1)]">
-              <Icon name="chevron-right" size={12} className="transition-transform group-open:rotate-90" />
-              技术细节与备份
-            </summary>
-            <div className="mt-3 space-y-2 text-[12px] leading-relaxed text-[var(--text-3)]">
-              <p>
-                影片文件存放在 <code className="text-[var(--text-2)]">storage/uploads/</code>
-                （images、videos、thumbs），数据库为{' '}
-                <code className="text-[var(--text-2)]">storage/db/gallery.db</code>。
-              </p>
-              <p>
-                定期备份 <code className="text-[var(--text-2)]">storage/</code> 目录即可完整迁移。
-              </p>
-            </div>
-          </details>
         </Section>
       </main>
 
@@ -647,8 +670,8 @@ export default function Settings() {
                   onChange={() => setRotateMode('generate')}
                 />
                 <span>
-                  <span className="block text-[13px] text-[var(--text-1)]">自动生成（推荐）</span>
-                  <span className="mt-0.5 block text-[11.5px] leading-relaxed text-[var(--text-3)]">
+                  <span className="block text-[var(--fs-md)] text-[var(--text-1)]">自动生成（推荐）</span>
+                  <span className="mt-0.5 block text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">
                     随机生成 32 字节密钥，保存在 storage/db/media.key，请随 storage/ 一起备份。
                   </span>
                 </span>
@@ -663,8 +686,8 @@ export default function Settings() {
                   onChange={() => setRotateMode('manual')}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] text-[var(--text-1)]">手动输入</span>
-                  <span className="mt-0.5 block text-[11.5px] leading-relaxed text-[var(--text-3)]">
+                  <span className="block text-[var(--fs-md)] text-[var(--text-1)]">手动输入</span>
+                  <span className="mt-0.5 block text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">
                     已有自己保管的密钥时使用，支持 64 位十六进制或 32 字节 base64。
                   </span>
                   {rotateMode === 'manual' && (
@@ -681,7 +704,7 @@ export default function Settings() {
             </div>
 
             {rotateError && (
-              <p className="flex items-center gap-1.5 text-[12px] text-[var(--danger-400)]">
+              <p className="flex items-center gap-1.5 text-[var(--fs-sm)] text-[var(--danger-400)]">
                 <Icon name="alert" size={13} />
                 {rotateError}
               </p>
@@ -692,11 +715,11 @@ export default function Settings() {
             <div className="space-y-3">
               <RotationProgress job={job} />
               {job.state === 'running' ? (
-                <p className="text-[11.5px] leading-relaxed text-[var(--text-3)]">
+                <p className="text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">
                   任务在服务端继续执行，关闭弹窗不会中断；期间请不要在其它窗口播放较大的视频。
                 </p>
               ) : (
-                <p className="text-[12px] leading-relaxed text-[var(--text-3)]">
+                <p className="text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">
                   {job.state === 'done'
                     ? `已完成，${job.doneFiles} 个文件都换成新密钥，旧密钥已删除。`
                     : job.state === 'cancelled'
@@ -705,7 +728,7 @@ export default function Settings() {
                 </p>
               )}
               {job.failed.length > 0 && (
-                <ul className="space-y-1 text-[11.5px] text-[var(--danger-400)]">
+                <ul className="space-y-1 text-[var(--fs-sm)] text-[var(--danger-400)]">
                   {job.failed.slice(0, 5).map(item => (
                     <li key={item.file} className="truncate" title={`${item.file}：${item.error}`}>
                       {item.file}：{item.error}

@@ -4,7 +4,7 @@ import { api } from '../services/api'
 import { DEFAULT_SETTINGS, useAppStore } from '../store/appStore'
 import type { Category, GalleryListItem, GallerySort, Media } from '../types'
 import { EmptyState, Icon, LazyVideo, MobileTabBar, Modal, Skeleton, Spinner, useConfirm, useToast } from '../ui'
-import { formatDate, formatDuration } from '../utils/format'
+import { formatDuration } from '../utils/format'
 import { ROUTES, galleryDetailPath } from '../config/routes'
 
 const SORT_OPTIONS: { value: GallerySort; label: string }[] = [
@@ -228,7 +228,7 @@ function GalleryCard({ gallery, index, onOpen, onEdit, onDelete }: GalleryCardPr
 
   return (
     <article
-      className="group stagger relative overflow-hidden rounded-[var(--r-lg)] border border-[var(--line-1)] bg-[var(--ink-850)] card-lift sheen"
+      className="group stagger relative overflow-hidden rounded-[var(--r-lg)] border border-[var(--line-1)] bg-[var(--ink-850)] card-lift"
       style={{ animationDelay: `${Math.min(index, 11) * 42}ms` }}
       onMouseEnter={startPreview}
       onMouseLeave={stopPreview}
@@ -254,28 +254,24 @@ function GalleryCard({ gallery, index, onOpen, onEdit, onDelete }: GalleryCardPr
           <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/45 to-transparent" />
           <span className="pointer-events-none absolute inset-2 rounded-[10px] border border-white/0 transition-colors duration-500 group-hover:border-white/[0.13]" />
 
-          <span className="chip chip-brass absolute left-3 top-3">
-            <Icon name={gallery.mediaType === 'video' ? 'video' : 'image'} size={11} />
-            {gallery.mediaCount}
-          </span>
-
           <div className="pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-4 pt-16">
-            <p className="eyebrow !text-[9px] !tracking-[0.3em] text-white/40">{formatDate(gallery.createdAt)}</p>
-            <h3 className="display mt-1.5 line-clamp-1 text-[21px] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]">
+            <h3 className="display line-clamp-1 text-[var(--fs-display-sm)] text-[var(--on-media-1)] drop-shadow-[0_2px_12px_rgba(0,0,0,0.55)]">
               {gallery.name}
             </h3>
-            <div className="mt-1 flex items-center gap-2 text-[11px] text-white/50">
+            <div className="mt-1.5 flex items-center gap-2 pr-16 text-[var(--fs-sm)] text-[var(--on-media-2)]">
               <span className="tabular-nums">{gallery.mediaCount} 部影片</span>
               {gallery.description && (
                 <>
                   <span className="h-2.5 w-px bg-white/20" />
-                  <span className="line-clamp-1">{gallery.description}</span>
+                  <span className="line-clamp-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                    {gallery.description}
+                  </span>
                 </>
               )}
             </div>
           </div>
 
-          <span className="pointer-events-none absolute bottom-4 right-4 flex translate-x-1 items-center gap-1 text-[11px] text-white/0 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:text-white/80 group-hover:opacity-100">
+          <span className="pointer-events-none absolute bottom-4 right-4 flex translate-x-1 items-center gap-1 text-[var(--fs-sm)] text-[var(--on-media-2)] opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100">
             放映
             <Icon name="arrow-right" size={13} />
           </span>
@@ -321,7 +317,7 @@ function GalleryCard({ gallery, index, onOpen, onEdit, onDelete }: GalleryCardPr
           <div className="absolute right-0 top-9 w-28 overflow-hidden rounded-[var(--r-sm)] border border-[var(--line-2)] bg-[var(--ink-900)] shadow-[var(--shadow-2)]">
             <button
               type="button"
-              className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[12.5px] text-[var(--text-2)] active:bg-white/5"
+              className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[var(--fs-md)] text-[var(--text-2)] active:bg-white/5"
               onClick={() => {
                 setMenuOpen(false)
                 onEdit()
@@ -332,7 +328,7 @@ function GalleryCard({ gallery, index, onOpen, onEdit, onDelete }: GalleryCardPr
             </button>
             <button
               type="button"
-              className="flex w-full items-center gap-2 border-t border-[var(--line-1)] px-3 py-2.5 text-left text-[12.5px] text-[var(--danger-400)] active:bg-white/5"
+              className="flex w-full items-center gap-2 border-t border-[var(--line-1)] px-3 py-2.5 text-left text-[var(--fs-md)] text-[var(--danger-400)] active:bg-white/5"
               onClick={() => {
                 setMenuOpen(false)
                 onDelete()
@@ -404,31 +400,27 @@ function Hero({ gallery, tagline, totalGalleries, totalMedia, onOpen, onShuffle,
             className="absolute inset-0"
             style={{
               background:
-                'radial-gradient(900px 420px at 18% 120%, rgba(161,59,74,0.32), transparent 60%), radial-gradient(700px 360px at 88% -20%, rgba(199,156,96,0.16), transparent 62%), linear-gradient(160deg, #120e17 0%, #070509 70%)'
+                'radial-gradient(900px 420px at 18% 120%, var(--wine-line), transparent 60%), radial-gradient(700px 360px at 88% -20%, var(--brass-glow), transparent 62%), linear-gradient(160deg, #120e17 0%, #070509 70%)'
             }}
           />
-          <div className="ambient-orb drift-b h-56 w-56" style={{ background: 'rgba(161,59,74,0.3)', right: '12%', bottom: '-20%' }} />
+          <div className="ambient-orb drift-b h-56 w-56" style={{ background: 'var(--wine-halo)', right: '12%', bottom: '-20%' }} />
         </>
       )}
 
-      <div className="relative flex min-h-[330px] flex-col justify-end p-6 md:min-h-[430px] md:p-11">
-        <span className="pointer-events-none absolute right-5 top-5 hidden items-center gap-1.5 sm:flex">
-          <span className="h-1 w-1 rounded-full bg-[var(--wine-300)] shadow-[0_0_8px_var(--wine-glow)]" />
-          <span className="text-[9px] uppercase tracking-[0.32em] text-white/35">Screen 01</span>
-        </span>
+      <div className="relative flex min-h-[228px] flex-col justify-end p-5 sm:min-h-[276px] sm:p-7 lg:min-h-[340px] lg:p-9">
         <div className="flex items-center gap-2">
           <span className="relative flex h-1.5 w-1.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--wine-400)] opacity-70" />
             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--wine-300)]" />
           </span>
-          <p className="eyebrow">Now Showing · Private Cinema</p>
+          <p className="eyebrow">今晚放映 · Now Showing</p>
         </div>
 
         <h2 className="headline-lg mt-3 max-w-[16ch] text-balance text-[var(--text-1)] drop-shadow-[0_8px_40px_rgba(0,0,0,0.6)]">
           {gallery ? gallery.name : '把第一部影片，放进放映厅'}
         </h2>
 
-        <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-[var(--text-2)]">
+        <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--fs-md)] text-[var(--text-2)]">
           <span className="text-[var(--rose-200)]">{tagline}</span>
           <span className="h-3 w-px bg-white/15" />
           <span>{totalGalleries} 张片单</span>
@@ -439,7 +431,7 @@ function Hero({ gallery, tagline, totalGalleries, totalMedia, onOpen, onShuffle,
         <div className="mt-7 flex flex-wrap items-center gap-2.5">
           {gallery ? (
             <>
-              <button type="button" className="btn btn-wine h-10 px-5" onClick={onOpen}>
+              <button type="button" className="btn btn-primary h-10 px-5" onClick={onOpen}>
                 开始放映
                 <Icon name="arrow-right" size={15} />
               </button>
@@ -453,7 +445,7 @@ function Hero({ gallery, tagline, totalGalleries, totalMedia, onOpen, onShuffle,
               </button>
             </>
           ) : (
-            <button type="button" className="btn btn-wine h-10 px-5" onClick={onCreate}>
+            <button type="button" className="btn btn-primary h-10 px-5" onClick={onCreate}>
               <Icon name="plus" size={15} />
               创建第一张片单
             </button>
@@ -461,14 +453,19 @@ function Hero({ gallery, tagline, totalGalleries, totalMedia, onOpen, onShuffle,
         </div>
       </div>
 
-      {/* 底边胶片齿孔：银幕下沿的一条暗纹 */}
+      {/* 银幕上下沿：各一条极细的反光，不再用横向齿孔（容易被读成剪裁虚线） */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] opacity-30"
+        className="pointer-events-none absolute inset-x-12 bottom-0 h-px opacity-70"
         aria-hidden="true"
         style={{
           backgroundImage:
-            'repeating-linear-gradient(90deg, rgba(236,211,174,0.5) 0 10px, transparent 10px 22px)'
+            'linear-gradient(90deg, transparent, var(--brass-line) 18%, var(--brass-line) 82%, transparent)'
         }}
+      />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-50"
+        aria-hidden="true"
+        style={{ backgroundImage: 'linear-gradient(90deg, transparent, var(--brass-line), transparent)' }}
       />
     </section>
   )
@@ -526,7 +523,7 @@ function UncategorizedModal({ open, onClose, onChanged }: UncategorizedModalProp
     if (!selected.size || busy) return
     const ok = await confirm({
       title: '删除所选影片',
-      message: `将从磁盘删除 ${selected.size} 部影片，无法恢复。`,
+      message: `将永久删除 ${selected.size} 部影片，无法恢复。`,
       tone: 'danger',
       confirmText: '删除'
     })
@@ -622,12 +619,12 @@ function UncategorizedModal({ open, onClose, onChanged }: UncategorizedModalProp
                   </div>
                 )}
                 {item.type === 'video' && (
-                  <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[10px] text-white/80">
+                  <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[var(--fs-xs)] text-[var(--on-media-1)]">
                     {formatDuration(item.duration) || '视频'}
                   </span>
                 )}
                 <span
-                  className={`absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full border text-[10px] ${
+                  className={`absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full border text-[var(--fs-xs)] ${
                     active
                       ? 'border-[var(--rose-200)] bg-[var(--wine-400)] text-white'
                       : 'border-white/40 bg-black/40 text-transparent'
@@ -692,31 +689,6 @@ export default function GalleryList() {
   const [uncategorizedOpen, setUncategorizedOpen] = useState(false)
 
   const initialExpandDone = useRef(false)
-  const spotlightRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const node = spotlightRef.current
-    if (!node || !window.matchMedia('(hover: hover)').matches) return
-    let frame = 0
-    let x = 0
-    let y = 0
-    // 每一帧最多写一次变量：pointermove 频率远高于刷新率
-    const handle = (event: PointerEvent) => {
-      x = event.clientX
-      y = event.clientY
-      if (frame) return
-      frame = window.requestAnimationFrame(() => {
-        frame = 0
-        node.style.setProperty('--mx', `${x}px`)
-        node.style.setProperty('--my', `${y}px`)
-      })
-    }
-    window.addEventListener('pointermove', handle, { passive: true })
-    return () => {
-      window.removeEventListener('pointermove', handle)
-      if (frame) window.cancelAnimationFrame(frame)
-    }
-  }, [])
 
   const childrenMap = useMemo(() => {
     const map = new Map<string, Category[]>()
@@ -780,10 +752,14 @@ export default function GalleryList() {
     ? categories.find(category => category.id === selectedCategory)?.name || '全部片单'
     : '全部片单'
 
-  const featured = useMemo(
-    () => galleries.find(gallery => gallery.mediaCount > 0 && (gallery.cover || gallery.covers?.length)) || null,
-    [galleries]
-  )
+  // 「今晚放映」用当天日期做种子：同一晚始终是同一张片单，隔天自动换场
+  const featured = useMemo(() => {
+    const pool = galleries.filter(gallery => gallery.mediaCount > 0 && (gallery.cover || gallery.covers?.length))
+    if (!pool.length) return null
+    const today = new Date()
+    const seed = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate()
+    return pool[seed % pool.length]
+  }, [galleries])
 
   const totalMedia = useMemo(
     () => galleries.reduce((sum, gallery) => sum + gallery.mediaCount, 0),
@@ -1035,7 +1011,7 @@ export default function GalleryList() {
         <div
           className={`group relative flex items-center rounded-[var(--r-sm)] transition-colors ${
             isActive
-              ? 'bg-[linear-gradient(90deg,rgba(161,59,74,0.22),rgba(161,59,74,0.04))] shadow-[inset_0_0_0_1px_var(--wine-line)]'
+              ? 'bg-[linear-gradient(90deg,var(--wine-veil),var(--wine-faint))] shadow-[inset_0_0_0_1px_var(--wine-line)]'
               : 'hover:bg-[var(--surface-2)]'
           }`}
           style={{ marginLeft: depth * 10 }}
@@ -1057,7 +1033,7 @@ export default function GalleryList() {
               setSelectedCategory(category.id)
               if (autoClose) setNavOpen(false)
             }}
-            className="flex min-w-0 flex-1 items-center gap-2 py-[7px] text-left text-[13px]"
+            className="flex min-w-0 flex-1 items-center gap-2 py-[7px] text-left text-[var(--fs-md)]"
             style={{ color: isActive ? 'var(--rose-200)' : 'var(--text-2)' }}
           >
             <Icon
@@ -1069,7 +1045,7 @@ export default function GalleryList() {
           </button>
 
           <span
-            className={`shrink-0 pr-1.5 text-[10.5px] tabular-nums transition-opacity group-hover:opacity-0 ${
+            className={`shrink-0 pr-1.5 text-[var(--fs-xs)] tabular-nums transition-opacity group-hover:opacity-0 ${
               count ? 'text-[var(--text-4)]' : 'text-transparent'
             }`}
           >
@@ -1147,7 +1123,7 @@ export default function GalleryList() {
       >
         <Icon name="image" size={13} />
         <span className="flex-1 text-left">全部片单</span>
-        <span className="text-[10.5px] tabular-nums text-[var(--text-4)]">{galleries.length}</span>
+        <span className="text-[var(--fs-xs)] tabular-nums text-[var(--text-4)]">{galleries.length}</span>
       </button>
 
       <button
@@ -1182,7 +1158,7 @@ export default function GalleryList() {
       </ul>
 
       {!rootCategories.length && !loading && (
-        <p className="px-1 py-3 text-[12px] leading-relaxed text-[var(--text-4)]">
+        <p className="px-1 py-3 text-[var(--fs-sm)] leading-relaxed text-[var(--text-4)]">
           还没有分类。分类分两级，片单需要归到二级分类下。
         </p>
       )}
@@ -1191,8 +1167,6 @@ export default function GalleryList() {
 
   return (
     <div className="app-bg min-h-screen page-enter">
-      <div ref={spotlightRef} className="cursor-glow hidden lg:block" />
-
       <header className="sticky top-0 z-30 border-b border-[var(--line-1)] bg-[rgba(8,6,11,0.88)] backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-2 px-4 lg:px-6">
           <button
@@ -1200,11 +1174,11 @@ export default function GalleryList() {
             onClick={() => navigate(ROUTES.gallery)}
             className="flex min-w-0 items-center gap-2.5 text-[var(--text-1)]"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--wine-line)] bg-[var(--wine-soft)] text-[var(--rose-200)] shadow-[0_0_24px_rgba(161,59,74,0.22)]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--wine-line)] bg-[var(--wine-soft)] text-[var(--rose-200)] shadow-[0_0_24px_var(--wine-glow)]">
               <Icon name="film" size={14} />
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="display block max-w-[150px] truncate text-[15px] tracking-[0.14em] sm:max-w-[220px]">
+              <span className="display block max-w-[150px] truncate text-[var(--fs-lg)] tracking-[0.14em] sm:max-w-[220px]">
                 {settings.cinemaName || DEFAULT_SETTINGS.cinemaName}
               </span>
               <span className="hidden text-[8.5px] uppercase tracking-[0.32em] text-[var(--text-4)] sm:block">
@@ -1286,9 +1260,8 @@ export default function GalleryList() {
           <main className="min-w-0 flex-1">
             <div className="mb-5 flex flex-wrap items-end gap-3">
               <div className="min-w-0">
-                <p className="eyebrow mb-1.5">Your Playlists</p>
-                <h1 className="display text-[26px] text-[var(--text-1)]">{selectedCategoryName}</h1>
-                <p className="mt-1 text-[12px] text-[var(--text-3)]">
+                <h1 className="display text-[var(--fs-display-md)] text-[var(--text-1)]">{selectedCategoryName}</h1>
+                <p className="mt-1.5 text-[var(--fs-sm)] text-[var(--text-3)]">
                   {loading
                     ? '正在整理片库…'
                     : `${visibleGalleries.length} 张片单 · ${visibleGalleries.reduce((sum, item) => sum + item.mediaCount, 0)} 部影片`}
@@ -1307,7 +1280,7 @@ export default function GalleryList() {
                     value={search}
                     onChange={event => setSearch(event.target.value)}
                     placeholder="搜索片单"
-                    className="input h-9 w-[168px] rounded-full border-white/[0.08] bg-white/[0.04] pl-9 pr-7 text-[12.5px] sm:w-[204px]"
+                    className="input h-9 w-[168px] rounded-[var(--r-sm)] border-white/[0.08] bg-white/[0.04] pl-9 pr-7 text-[var(--fs-md)] sm:w-[204px]"
                     aria-label="搜索片单"
                   />
                   {search && (
@@ -1323,7 +1296,7 @@ export default function GalleryList() {
                 </div>
 
                 <select
-                  className="select h-9 w-[122px] cursor-pointer rounded-full border-white/[0.08] bg-white/[0.04] text-[12.5px]"
+                  className="select h-9 w-[122px] cursor-pointer rounded-[var(--r-sm)] border-white/[0.08] bg-white/[0.04] text-[var(--fs-md)]"
                   value={sort}
                   onChange={event => setSort(event.target.value as GallerySort)}
                   aria-label="排序方式"
@@ -1335,9 +1308,16 @@ export default function GalleryList() {
                   ))}
                 </select>
 
-                <button type="button" className="btn btn-primary h-9 rounded-full px-4" onClick={openCreateGallery}>
+                {/* 窄屏只留图标，让搜索 / 排序 / 新建挤进同一行，首屏能露出一行卡片 */}
+                <button
+                  type="button"
+                  className="btn btn-primary h-9 w-9 px-0 sm:w-auto sm:px-4"
+                  onClick={openCreateGallery}
+                  aria-label="新建片单"
+                  title="新建片单"
+                >
                   <Icon name="plus" size={14} />
-                  新建片单
+                  <span className="hidden sm:inline">新建片单</span>
                 </button>
               </div>
             </div>
@@ -1413,10 +1393,7 @@ export default function GalleryList() {
           />
           <div className="absolute inset-y-0 left-0 w-[302px] max-w-[88vw] overflow-y-auto border-r border-[var(--line-2)] bg-[#0a080d] px-4 py-4 shadow-[var(--shadow-3)] rise-in">
             <div className="mb-4 flex items-center justify-between">
-              <div>
-                <p className="eyebrow">Browse</p>
-                <p className="display mt-1 text-[18px]">分类</p>
-              </div>
+              <p className="display text-[var(--fs-display-sm)]">分类</p>
               <button type="button" className="icon-btn" onClick={() => setNavOpen(false)} aria-label="关闭分类">
                 <Icon name="close" size={16} />
               </button>
@@ -1495,7 +1472,7 @@ export default function GalleryList() {
                   setGalleryForm(current => (current ? { ...current, categoryId } : current))
                 }
               />
-              <p className="mt-1.5 text-[11px] text-[var(--text-4)]">
+              <p className="mt-1.5 text-[var(--fs-sm)] text-[var(--text-4)]">
                 片单必须绑定到二级分类，先选一级再选二级。
               </p>
             </div>
@@ -1612,11 +1589,11 @@ export default function GalleryList() {
                 : 'border-[var(--line-1)] hover:border-[var(--line-3)]'
             }`}
           >
-            <span className="flex items-center gap-2 text-[13px] text-[var(--text-1)]">
+            <span className="flex items-center gap-2 text-[var(--fs-md)] text-[var(--text-1)]">
               <Icon name="shield" size={14} />
               保留文件（推荐）
             </span>
-            <span className="mt-1 block text-[12px] leading-relaxed text-[var(--text-3)]">
+            <span className="mt-1 block text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">
               只删除片单结构，影片会移到「未归档影片」，不会丢数据。
             </span>
           </button>
@@ -1630,12 +1607,12 @@ export default function GalleryList() {
                 : 'border-[var(--line-1)] hover:border-[var(--line-3)]'
             }`}
           >
-            <span className="flex items-center gap-2 text-[13px] text-[var(--danger-400)]">
+            <span className="flex items-center gap-2 text-[var(--fs-md)] text-[var(--danger-400)]">
               <Icon name="alert" size={14} />
               连同文件彻底删除
             </span>
-            <span className="mt-1 block text-[12px] leading-relaxed text-[var(--text-3)]">
-              从磁盘移除原片与封面，操作不可恢复。
+            <span className="mt-1 block text-[var(--fs-sm)] leading-relaxed text-[var(--text-3)]">
+              移除原片与封面，操作不可恢复。
             </span>
           </button>
         </div>
