@@ -3,10 +3,12 @@ import { createPortal } from 'react-dom'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../services/api'
 import { useAppStore } from '../store/appStore'
-import type { Gallery, GalleryListItem, Media } from '../types'
-import { EmptyState, Icon, LazyVideo, Skeleton, Spinner, useConfirm, useToast } from '../ui'
+import type { Gallery, GalleryListItem, Media, MediaProgress } from '../types'
+import { EmptyState, Icon, LazyVideo, OpeningRitual, Skeleton, Spinner, useConfirm, useToast } from '../ui'
 import { useMasonryColumns } from '../hooks/useMasonryColumns'
+import { useAmbientColor } from '../hooks/useAmbientColor'
 import { formatDateTime, formatDuration, formatMonthLabel, toDate } from '../utils/format'
+import { MIN_RECORD_SEC, isFinished, progressLabel, resumePosition } from '../utils/progress'
 import { IMAGE_ACCEPT, VIDEO_ACCEPT, fileKind, uploadFiles } from '../utils/media'
 import { ROUTES, MEDIA_FOCUS_PARAM, galleryDetailPath } from '../config/routes'
 
@@ -31,6 +33,12 @@ interface LightboxProps {
   onDelete: (item: Media) => void
   onSetCover: (item: Media) => void
   onToggleFavorite: (item: Media) => void
+  /** 封面主色环境光开关 */
+  ambientGlow?: boolean
+  /** 片单里已有的观看进度，用于续播与角标 */
+  progressByMedia?: Record<string, MediaProgress>
+  /** 播放中回报进度，由页面负责落库 */
+  onProgress?: (mediaId: string, positionSec: number, durationSec: number, completed: boolean) => void
 }
 
 export function Lightbox({
@@ -46,7 +54,10 @@ export function Lightbox({
   onIndex,
   onDelete,
   onSetCover,
-  onToggleFavorite
+  onToggleFavorite,
+  ambientGlow = true,
+  progressByMedia,
+  onProgress
 }: LightboxProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const stripRef = useRef<HTMLDivElement>(null)
@@ -68,10 +79,27 @@ export function Lightbox({
   const total = items.length
   const isVideo = current?.type === 'video'
 
+  // 主色环境光：从当前这部的缩略图取色，换一部就换一层光
+  const ambientSource = current ? current.thumbnail || (current.type === 'image' ? current.url : null) : null
+  const ambientChannels = useAmbientColor(ambientSource, ambientGlow)
+
+  const [resumeHint, setResumeHint] = useState<string | null>(null)
+  const pendingSeekRef = useRef<{ id: string; time: number } | null>(null)
+  const latestPosition = useRef<{ id: string; position: number; duration: number } | null>(null)
+  const lastSaveAt = useRef(0)
+  const hintTimer = useRef<number | null>(null)
+  const [cursorIdle, setCursorIdle] = useState(false)
+
   const videoRef = useRef<HTMLVideoElement>(null)
   // 渲染期同步最新值，切换时只在 effect 里读，避免更换设置就重新装载影片
   const shouldAutoPlayRef = useRef(false)
   shouldAutoPlayRef.current = autoPlayVideo || Boolean(slideshow && isVideo)
+
+  // 进度与回调都用 ref 取，避免父组件每次渲染换了函数引用就把影片重新装载
+  const progressRef = useRef(progressByMedia)
+  progressRef.current = progressByMedia
+  const onProgressRef = useRef(onProgress)
+  onProgressRef.current = onProgress
 
   /** 拆管：暂停 → 清空 src → load，让浏览器立刻释放解码器与未完成的请求 */
   const unloadVideo = useCallback((node: HTMLVideoElement | null) => {
@@ -79,6 +107,16 @@ export function Lightbox({
     node.pause()
     node.removeAttribute('src')
     node.load()
+  }, [])
+
+  /** 把当前位置写回去；暂停、切片、关闭灯箱时都走这一条 */
+  const flushProgress = useCallback((target?: HTMLVideoElement | null) => {
+    const node = target ?? videoRef.current
+    const latest = latestPosition.current
+    const report = onProgressRef.current
+    if (!node || !latest || !report) return
+    if (!Number.isFinite(node.duration) || node.duration <= 0) return
+    report(latest.id, node.currentTime, node.duration, isFinished(node.currentTime, node.duration))
   }, [])
 
   // 影片始终复用同一个 video 元素，避免反复创建销毁把解码器堆积起来
@@ -96,14 +134,47 @@ export function Lightbox({
     node.style.animation = 'none'
     void node.offsetWidth
     node.style.animation = ''
+
+    // 续播：上次看到一半的影片直接从断点开始，先在画面上说明一句
+    const startAt = resumePosition(progressRef.current?.[current.id])
+    pendingSeekRef.current = startAt ? { id: current.id, time: startAt } : null
+    if (hintTimer.current) window.clearTimeout(hintTimer.current)
+    if (startAt) {
+      setResumeHint(`上次看到 ${formatDuration(startAt)}，接着放`)
+      hintTimer.current = window.setTimeout(() => setResumeHint(null), 3200)
+    } else {
+      setResumeHint(null)
+    }
+
     if (shouldAutoPlayRef.current) void node.play().catch(() => undefined)
   }, [current?.id, isVideo, unloadVideo])
 
-  // 关闭灯箱时同样拆管，否则解码器会滞留到下次打开
+  // 关闭灯箱或切走时同样拆管，顺手把最后的位置存下来
   useEffect(() => {
     const node = videoRef.current
-    return () => unloadVideo(node)
-  }, [unloadVideo])
+    return () => {
+      flushProgress(node)
+      unloadVideo(node)
+      if (hintTimer.current) window.clearTimeout(hintTimer.current)
+    }
+  }, [flushProgress, unloadVideo])
+
+  // 鼠标静置一会儿连光标一起藏起来，只剩画面
+  useEffect(() => {
+    const root = containerRef.current
+    if (!root) return
+    let timer = window.setTimeout(() => setCursorIdle(true), 2400)
+    const wakeCursor = () => {
+      setCursorIdle(false)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => setCursorIdle(true), 2400)
+    }
+    root.addEventListener('pointermove', wakeCursor)
+    return () => {
+      window.clearTimeout(timer)
+      root.removeEventListener('pointermove', wakeCursor)
+    }
+  }, [])
 
   /** 随机模式下按打乱后的顺序前后切换；关闭时恢复片单顺序 */
   const step = useCallback((direction: 1 | -1) => {
@@ -290,7 +361,7 @@ export function Lightbox({
     <div
       ref={containerRef}
       className={`fixed inset-0 z-[70] flex flex-col overflow-hidden bg-[#040306] fade-in ${
-        uiVisible ? '' : 'cursor-none'
+        cursorIdle ? 'hide-cursor' : ''
       }`}
       role="dialog"
       aria-modal="true"
@@ -302,14 +373,36 @@ export function Lightbox({
         wake()
       }}
     >
-      {/* 环境光：用当前画面的模糊镜像铺底，而不是死黑 */}
-      {ambient && (
-        <div key={`${current.id}-amb`} className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <div
-            className="absolute -inset-24 scale-110 bg-cover bg-center opacity-30 blur-[90px]"
-            style={{ backgroundImage: `url(${ambient})` }}
-          />
-          <div className="absolute inset-0 bg-[#040306]/72" />
+      {/* 环境光：从这一部的封面取主色晕开，取不到再退回模糊镜像 */}
+      {ambientGlow && (ambientChannels || ambient) && (
+        <div key={`${current.id}-glow`} className="pointer-events-none absolute inset-0" aria-hidden="true">
+          {ambientChannels ? (
+            <div
+              className="absolute inset-0"
+              style={{
+                background: `radial-gradient(72% 62% at 50% 44%, rgb(${ambientChannels} / 0.34), transparent 72%), radial-gradient(52% 42% at 50% 100%, rgb(${ambientChannels} / 0.2), transparent 70%)`
+              }}
+            />
+          ) : (
+            <>
+              <div
+                className="absolute -inset-24 scale-110 bg-cover bg-center opacity-30 blur-[90px]"
+                style={{ backgroundImage: `url(${ambient})` }}
+              />
+              <div className="absolute inset-0 bg-[#040306]/72" />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* 开场那一下的漏光，代替生硬的黑场切入 */}
+      <div className="light-leak pointer-events-none absolute inset-0 z-[71]" aria-hidden="true" />
+
+      {resumeHint && (
+        <div className="pointer-events-none absolute inset-x-0 top-[72px] z-[73] flex justify-center">
+          <span className="fade-in rounded-full border border-[var(--brass-line)] bg-black/70 px-3.5 py-1.5 text-[var(--fs-sm)] text-[var(--on-media-1)] backdrop-blur-sm">
+            {resumeHint}
+          </span>
         </div>
       )}
 
@@ -454,7 +547,34 @@ export function Lightbox({
             className={`lightbox-media max-h-full max-w-full rounded-[var(--r-sm)] bg-black ring-1 ring-white/10 shadow-[0_30px_120px_rgba(0,0,0,0.85)] ${
               isVideo ? '' : 'hidden'
             }`}
-            onEnded={() => {
+            onLoadedMetadata={event => {
+              const pending = pendingSeekRef.current
+              const node = event.currentTarget
+              if (!pending || !current || pending.id !== current.id) return
+              const limit = Number.isFinite(node.duration) && node.duration > 0 ? node.duration - 1 : pending.time
+              node.currentTime = Math.max(0, Math.min(pending.time, limit))
+              pendingSeekRef.current = null
+            }}
+            onTimeUpdate={event => {
+              const node = event.currentTarget
+              if (!current || node.duration <= 0) return
+              latestPosition.current = { id: current.id, position: node.currentTime, duration: node.duration }
+              if (Date.now() - lastSaveAt.current < 5000) return
+              lastSaveAt.current = Date.now()
+              onProgressRef.current?.(
+                current.id,
+                node.currentTime,
+                node.duration,
+                isFinished(node.currentTime, node.duration)
+              )
+            }}
+            onPause={() => flushProgress()}
+            onEnded={event => {
+              const node = event.currentTarget
+              if (current) {
+                flushProgress()
+                onProgressRef.current?.(current.id, node.duration || 0, node.duration || 0, true)
+              }
               if (!repeat && autoPlayNext) goNext()
             }}
           />
@@ -580,12 +700,14 @@ interface MediaTileProps {
   active: boolean
   selectionMode: boolean
   ratio: string
+  /** 上次看到的进度角标，没有进度就不显示 */
+  resumeLabel?: string
   onOpen: () => void
   onSelect: () => void
   onToggleFavorite: () => void
 }
 
-function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onToggleFavorite }: MediaTileProps) {
+function MediaTile({ item, active, selectionMode, ratio, resumeLabel, onOpen, onSelect, onToggleFavorite }: MediaTileProps) {
   const [videoBroken, setVideoBroken] = useState(false)
   const [previewing, setPreviewing] = useState(false)
   const previewRef = useRef<HTMLVideoElement>(null)
@@ -638,6 +760,7 @@ function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onTog
     >
       <button
         type="button"
+        data-media-tile="true"
         onClick={() => {
           if (selectionMode) {
             onSelect()
@@ -646,7 +769,7 @@ function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onTog
           stopPreview()
           onOpen()
         }}
-        className="block h-full w-full text-left"
+        className="block h-full w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--brass-400)]"
         aria-label={item.caption || item.name}
       >
         {item.thumbnail || item.type === 'image' ? (
@@ -705,6 +828,12 @@ function MediaTile({ item, active, selectionMode, ratio, onOpen, onSelect, onTog
               </span>
             ) : null}
           </>
+        )}
+
+        {resumeLabel && (
+          <span className="absolute bottom-1.5 left-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[var(--fs-xs)] tabular-nums text-[var(--on-media-1)] backdrop-blur-sm">
+            {resumeLabel}
+          </span>
         )}
 
         {item.caption && (
@@ -787,6 +916,10 @@ export default function GalleryDetail() {
   })
   const [onlyFavorites, setOnlyFavorites] = useState(false)
   const [queueMode, setQueueMode] = useState(false)
+
+  // 观看进度：瓦片角标、灯箱续播与上报共用同一份
+  const [progressByMedia, setProgressByMedia] = useState<Record<string, MediaProgress>>({})
+  const [ritual, setRitual] = useState<{ name: string; count: number } | null>(null)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const dragDepth = useRef(0)
@@ -884,6 +1017,66 @@ export default function GalleryDetail() {
     () => otherGalleries.filter(item => item.id !== id && item.mediaCount > 0).slice(0, 8),
     [otherGalleries, id]
   )
+
+  // 进入片单时读出已有进度，用来做角标与续播
+  useEffect(() => {
+    let cancelled = false
+    api.progress
+      .history()
+      .then(list => {
+        if (cancelled) return
+        const map: Record<string, MediaProgress> = {}
+        list.forEach(item => {
+          map[item.mediaId] = item
+        })
+        setProgressByMedia(map)
+      })
+      .catch(() => {
+        /* 没有记录不影响放映 */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  /** 灯箱回报进度：先更新本地角标，再异步落库 */
+  const reportProgress = useCallback(
+    (mediaId: string, positionSec: number, durationSec: number, completed: boolean) => {
+      setProgressByMedia(previous => {
+        const next = { ...previous }
+        if (completed) {
+          delete next[mediaId]
+        } else if (positionSec >= MIN_RECORD_SEC) {
+          next[mediaId] = { mediaId, positionSec, durationSec, completed, updatedAt: Date.now() }
+        } else {
+          return previous
+        }
+        return next
+      })
+      if (!completed && positionSec < MIN_RECORD_SEC) return
+      void api.progress.save(mediaId, { positionSec, durationSec, completed }).catch(() => undefined)
+    },
+    []
+  )
+
+  // 开场仪式：同一场放映只看一次，本次会话内再来就直接进场
+  useEffect(() => {
+    if (!gallery) return
+    if (!gallery.mediaCount) {
+      setRitual(null)
+      return
+    }
+    const key = `ritual:${gallery.id}`
+    try {
+      if (sessionStorage.getItem(key) === '1') return
+      sessionStorage.setItem(key, '1')
+    } catch {
+      /* 隐私模式下存不了，就每次都放一次 */
+    }
+    setRitual({ name: gallery.name, count: gallery.mediaCount })
+  }, [gallery?.id, gallery?.mediaCount])
+
+  const heroAmbient = useAmbientColor(gallery?.cover, settings.ambientGlow)
 
   const loadMore = useCallback(async () => {
     if (!id || !hasMore || !cursor || loadingMoreRef.current) return
@@ -1313,9 +1506,12 @@ export default function GalleryDetail() {
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-[#070509] via-[#070509]/75 to-[#070509]/35" />
               <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--brass-line)] to-transparent" />
-              {/* 幕布顶光 + 海报背后的光晕：让这一屏也像在放映厅里 */}
+              {/* 幕布顶光 + 海报背后的主色光晕：取不到封面主色时退回酒红 */}
               <div className="absolute inset-x-0 top-0 h-28 bg-[radial-gradient(80%_100%_at_50%_0%,rgba(247,232,206,0.07),transparent_72%)]" />
-              <div className="absolute -left-12 top-1/2 h-[260px] w-[260px] -translate-y-1/2 rounded-full bg-[var(--wine-halo)] opacity-50 blur-[80px]" />
+              <div
+                className="absolute -left-12 top-1/2 h-[260px] w-[260px] -translate-y-1/2 rounded-full opacity-60 blur-[80px]"
+                style={{ background: `rgb(${heroAmbient ?? '161 59 74'} / 0.5)` }}
+              />
             </div>
           ) : (
             <div
@@ -1436,7 +1632,22 @@ export default function GalleryDetail() {
             />
           </div>
         ) : view === 'grid' ? (
-          <div ref={containerRef} className="flex items-start gap-2.5">
+          <div
+            ref={containerRef}
+            className="flex items-start gap-2.5"
+            onKeyDown={event => {
+              // 焦点只在片库里横向游走：← → ↑ ↓ 换一部，Enter 进场
+              if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
+              const tiles = Array.from(
+                (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[data-media-tile]')
+              )
+              const at = tiles.indexOf(document.activeElement as HTMLButtonElement)
+              if (at < 0 || tiles.length < 2) return
+              event.preventDefault()
+              const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1
+              tiles[(at + step + tiles.length) % tiles.length]?.focus()
+            }}
+          >
             {columns.map((column, columnIndex) => (
               <div key={columnIndex} className="flex min-w-0 flex-1 flex-col gap-2.5">
                 {column.map(item => {
@@ -1449,6 +1660,11 @@ export default function GalleryDetail() {
                       active={active}
                       selectionMode={selectionMode}
                       ratio={ratio}
+                      resumeLabel={
+                        progressByMedia[item.id]
+                          ? progressLabel(progressByMedia[item.id].positionSec)
+                          : undefined
+                      }
                       onOpen={() => openItem(item)}
                       onSelect={() => toggleSelect(item.id)}
                       onToggleFavorite={() => void toggleFavorite(item)}
@@ -1480,6 +1696,11 @@ export default function GalleryDetail() {
                       active={selected.has(item.id)}
                       selectionMode={selectionMode}
                       ratio="4 / 5"
+                      resumeLabel={
+                        progressByMedia[item.id]
+                          ? progressLabel(progressByMedia[item.id].positionSec)
+                          : undefined
+                      }
                       onOpen={() => openItem(item)}
                       onSelect={() => toggleSelect(item.id)}
                       onToggleFavorite={() => void toggleFavorite(item)}
@@ -1653,6 +1874,18 @@ export default function GalleryDetail() {
           onDelete={item => void handleDeleteFromLightbox(item)}
           onSetCover={item => void setCover(item)}
           onToggleFavorite={item => void toggleFavorite(item)}
+          ambientGlow={settings.ambientGlow}
+          progressByMedia={progressByMedia}
+          onProgress={reportProgress}
+        />
+      )}
+
+      {ritual && (
+        <OpeningRitual
+          cinemaName={settings.cinemaName}
+          galleryName={ritual.name}
+          count={ritual.count}
+          onDone={() => setRitual(null)}
         />
       )}
     </div>

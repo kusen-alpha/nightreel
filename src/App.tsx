@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigat
 import { ConfirmProvider, Icon, ToastProvider } from './ui'
 import { useAppStore } from './store/appStore'
 import { useIdleLock } from './hooks/useIdleLock'
+import { useGlobalKeys } from './hooks/useGlobalKeys'
 import { api } from './services/api'
 import { ROUTES } from './config/routes'
 
@@ -10,6 +11,7 @@ const Login = lazy(() => import('./pages/Login'))
 const GalleryList = lazy(() => import('./pages/GalleryList'))
 const GalleryDetail = lazy(() => import('./pages/GalleryDetail'))
 const Favorites = lazy(() => import('./pages/Favorites'))
+const History = lazy(() => import('./pages/History'))
 const Settings = lazy(() => import('./pages/Settings'))
 
 function BootScreen({ label = '正在启动放映机' }: { label?: string }) {
@@ -94,6 +96,8 @@ function AuthGate() {
     if (!authChecked) void checkAuth()
   }, [authChecked, checkAuth])
 
+  useGlobalKeys()
+
   if (!authChecked) return <BootScreen />
 
   if (!isAuthenticated) {
@@ -145,6 +149,7 @@ function Shell() {
               <Route path={ROUTES.gallery} element={<GalleryList />} />
               <Route path={ROUTES.galleryPattern} element={<GalleryDetail />} />
               <Route path={ROUTES.favorites} element={<Favorites />} />
+              <Route path={ROUTES.history} element={<History />} />
               <Route path={ROUTES.settings} element={<Settings />} />
             </Route>
             <Route path="*" element={<Navigate to={ROUTES.login} replace />} />

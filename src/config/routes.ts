@@ -6,6 +6,7 @@ export const ROUTES = {
   gallery: '/gallery',
   galleryPattern: '/gallery/:id',
   favorites: '/favorites',
+  history: '/history',
   settings: '/settings'
 } as const
 

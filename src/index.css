@@ -768,6 +768,68 @@ body.privacy-on::after {
   to { opacity: 1; transform: scale(1); }
 }
 
+/* ---- 开场仪式 / 漏光 / 观影沉浸 ------------------------------------ */
+
+/* 片单开场：银幕由黑转亮，字一层层浮出来 */
+@keyframes ritualRise {
+  from { opacity: 0; transform: translateY(10px); letter-spacing: 0.5em; }
+  to { opacity: 1; transform: translateY(0); letter-spacing: 0.16em; }
+}
+
+@keyframes ritualBrighten {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes lightLeak {
+  0% { opacity: 0; }
+  22% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+.ritual-name {
+  animation: ritualRise 900ms var(--ease-cinema) both;
+}
+
+.ritual-line {
+  animation: ritualRise 700ms var(--ease-cinema) 420ms both;
+}
+
+.ritual-count {
+  animation: ritualRise 700ms var(--ease-cinema) 700ms both;
+}
+
+.ritual-out {
+  animation: ritualBrighten 520ms var(--ease-out) 2060ms both;
+}
+
+.light-leak {
+  animation: lightLeak 420ms var(--ease-out) both;
+  background: radial-gradient(60% 70% at 50% 50%, rgba(255, 236, 214, 0.5), transparent 72%);
+}
+
+/* 灯箱静止一会儿后连光标一起藏起来，只剩画面 */
+.hide-cursor,
+.hide-cursor * {
+  cursor: none !important;
+}
+
+/* 观看记录默认糊着，点「显示记录」才看清 */
+.record-blurred {
+  filter: blur(14px) saturate(0.75);
+  transition: filter var(--dur-3) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ritual-name,
+  .ritual-line,
+  .ritual-count,
+  .ritual-out,
+  .light-leak {
+    animation: none !important;
+  }
+}
+
 @keyframes driftA {
   0% { transform: translate3d(0, 0, 0) scale(1); }
   50% { transform: translate3d(4%, -6%, 0) scale(1.12); }

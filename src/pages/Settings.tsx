@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../services/api'
 import { DEFAULT_SETTINGS, useAppStore } from '../store/appStore'
 import type { AppSettings, MediaKeyInfo, MediaKeyRotationJob } from '../types'
-import { Icon, MobileTabBar, Modal, Spinner, Toggle, useToast } from '../ui'
+import { Icon, MobileTabBar, Modal, Spinner, Toggle, useConfirm, useToast } from '../ui'
 import { ROUTES } from '../config/routes'
 import { formatBytes } from '../utils/format'
 
@@ -83,6 +83,7 @@ function RotationProgress({ job }: { job: MediaKeyRotationJob }) {
 export default function Settings() {
   const navigate = useNavigate()
   const toast = useToast()
+  const confirm = useConfirm()
   const settings = useAppStore(state => state.settings)
   const updateSettings = useAppStore(state => state.updateSettings)
   const logout = useAppStore(state => state.logout)
@@ -422,6 +423,47 @@ export default function Settings() {
               label="缩略图默认模糊"
               description="悬停才清晰，在地铁或咖啡馆也能安心翻看。"
             />
+          </div>
+
+          <div className="border-t border-[var(--line-1)]">
+            <Toggle
+              checked={settings.ambientGlow}
+              onChange={value => void patch('ambientGlow', value)}
+              label="封面主色环境光"
+              description="灯箱与片单页会从当前画面取主色晕开，像银幕把光洒在墙上。"
+            />
+          </div>
+        </Section>
+
+        <Section label="接着看" hint="看到一半的位置都记在本机，随时可以从断点续上。">
+          <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="min-w-0">
+              <p className="text-[var(--fs-base)] text-[var(--text-1)]">观看记录</p>
+              <p className="mt-0.5 text-[var(--fs-sm)] text-[var(--text-3)]">
+                清空后所有「接着看」的进度都会消失，影片本身不受影响。
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost h-8 shrink-0 px-3 text-[var(--fs-sm)]"
+              onClick={async () => {
+                const ok = await confirm({
+                  title: '清空观看记录',
+                  message: '所有断点位置都会被抹掉，下次从片头开始。',
+                  tone: 'danger',
+                  confirmText: '清空'
+                })
+                if (!ok) return
+                try {
+                  await api.progress.clearAll()
+                  toast('观看记录已清空')
+                } catch (error) {
+                  toast(error instanceof Error ? error.message : '清空失败', 'error')
+                }
+              }}
+            >
+              清空
+            </button>
           </div>
         </Section>
 

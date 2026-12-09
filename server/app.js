@@ -11,6 +11,7 @@ import categoryRoutes from './routes/categories.js'
 import galleryRoutes from './routes/galleries.js'
 import mediaRoutes from './routes/media.js'
 import settingsRoutes from './routes/settings.js'
+import progressRoutes from './routes/progress.js'
 import mediaKeyRoutes from './routes/media-key.js'
 import uploadRoutes from './routes/upload.js'
 import fileRoutes from './routes/files.js'
@@ -35,6 +36,7 @@ export function createApp() {
   app.use('/api/galleries', galleryRoutes)
   app.use('/api/media', mediaRoutes)
   app.use('/api/settings', settingsRoutes)
+  app.use('/api/progress', progressRoutes)
   app.use('/api/media-key', mediaKeyRoutes)
 
   // 媒体文件加密落盘，必须登录后由解密路由按 Range 输出

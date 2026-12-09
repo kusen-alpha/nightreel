@@ -78,6 +78,7 @@ export async function deleteMedia(id, deleteFile = true) {
 
   tx(() => {
     db.run('DELETE FROM media WHERE id = ?', [id])
+    db.run('DELETE FROM media_progress WHERE media_id = ?', [id])
 
     // 删除的是封面时，自动回退到剩余最新的一张，避免列表出现裂图
     if (galleryId) {

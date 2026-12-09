@@ -63,6 +63,28 @@ export interface AppSettings {
   cinemaName: string
   /** 开场标语，显示在登录页 */
   tagline: string
+  /** 封面主色环境光：灯箱与详情页随着当前影片变色 */
+  ambientGlow: boolean
+}
+
+/** 单部影片的播放进度 */
+export interface MediaProgress {
+  mediaId: string
+  positionSec: number
+  durationSec: number
+  completed: boolean
+  updatedAt: number
+}
+
+/** 观看记录：进度 + 展示所需的影片信息 */
+export interface ProgressHistoryItem extends MediaProgress {
+  name: string
+  type: MediaType
+  url: string
+  thumbnail: string | null
+  duration: number | null
+  galleryId: string | null
+  galleryName: string | null
 }
 
 export interface UploadedFile {

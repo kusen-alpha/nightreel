@@ -9,6 +9,8 @@ import type {
   MediaKeyInfo,
   MediaKeyRotationJob,
   MediaPage,
+  MediaProgress,
+  ProgressHistoryItem,
   UploadedFile
 } from '../types'
 
@@ -157,6 +159,19 @@ export const api = {
     get: () => get<Partial<AppSettings>>('/settings'),
     update: (patch: Partial<AppSettings>) =>
       request<AppSettings>('/settings', { method: 'PUT', body: JSON.stringify(patch) })
+  },
+
+  /** 观看进度：续播、接着看列表与清空 */
+  progress: {
+    history: () => get<ProgressHistoryItem[]>('/progress'),
+    get: (mediaId: string) => get<MediaProgress | null>(`/progress/${mediaId}`),
+    save: (mediaId: string, payload: { positionSec: number; durationSec: number; completed?: boolean }) =>
+      request<MediaProgress | { skipped: true }>(`/progress/${mediaId}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload)
+      }),
+    clear: (mediaId: string) => request<{ success: boolean }>(`/progress/${mediaId}`, { method: 'DELETE' }),
+    clearAll: () => request<{ success: boolean }>('/progress', { method: 'DELETE' })
   },
 
   changePassword: (currentPassword: string, newPassword: string) =>

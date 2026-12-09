@@ -348,125 +348,103 @@ function GalleryCard({ gallery, index, onOpen, onEdit, onDelete }: GalleryCardPr
 /* 正在放映                                                                    */
 /* -------------------------------------------------------------------------- */
 
-interface HeroProps {
-  gallery: GalleryListItem | null
+interface TonightRailProps {
+  items: GalleryListItem[]
   tagline: string
   totalGalleries: number
   totalMedia: number
-  onOpen: () => void
+  onPick: (id: string) => void
+  /** 把第 index 张换成另一张片单 */
+  onSwap: (index: number) => void
   onShuffle: () => void
   onCreate: () => void
 }
 
-function Hero({ gallery, tagline, totalGalleries, totalMedia, onOpen, onShuffle, onCreate }: HeroProps) {
-  const cover = gallery?.cover || gallery?.covers?.[0] || null
-  const [broken, setBroken] = useState(false)
-  const coverIsVideo = cover ? isVideoUrl(cover) : false
-
-  // 换了一张封面后要重新给加载机会，否则一次失败会让后面的封面永远显示兜底
-  useEffect(() => {
-    setBroken(false)
-  }, [cover])
-
+/**
+ * 今晚放映：不再用一整块空 hero 占住首屏，
+ * 改成一条横向胶片，一次摆五部，每张都能单独「换一部」。
+ */
+function TonightRail({ items, tagline, totalGalleries, totalMedia, onPick, onSwap, onShuffle, onCreate }: TonightRailProps) {
   return (
-    <section className="relative mt-4 overflow-hidden rounded-[var(--r-xl)] border border-white/[0.06] shadow-[0_40px_100px_-60px_rgba(0,0,0,0.9)]">
-      {cover && !broken ? (
-        <>
-          {coverIsVideo ? (
-            // 不自动播放：整屏视频解码会持续占用渲染线程，首帧 + 缓慢推镜已经够电影感
-            <video
-              src={`${cover}#t=0.1`}
-              muted
-              playsInline
-              preload="metadata"
-              onError={() => setBroken(true)}
-              className="kenburns media-protected thumb-protected absolute inset-0 h-full w-full object-cover"
-            />
-          ) : (
-            <img
-              src={cover}
-              alt=""
-              onError={() => setBroken(true)}
-              className="kenburns media-protected thumb-protected absolute inset-0 h-full w-full object-cover"
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#070509] via-[#070509]/45 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#070509]/90 via-[#070509]/25 to-transparent" />
-          <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/55 to-transparent" />
-        </>
-      ) : (
-        <>
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(900px 420px at 18% 120%, var(--wine-line), transparent 60%), radial-gradient(700px 360px at 88% -20%, var(--brass-glow), transparent 62%), linear-gradient(160deg, #120e17 0%, #070509 70%)'
-            }}
-          />
-          <div className="ambient-orb drift-b h-56 w-56" style={{ background: 'var(--wine-halo)', right: '12%', bottom: '-20%' }} />
-        </>
-      )}
-
-      <div className="relative flex min-h-[228px] flex-col justify-end p-5 sm:min-h-[276px] sm:p-7 lg:min-h-[340px] lg:p-9">
-        <div className="flex items-center gap-2">
-          <span className="relative flex h-1.5 w-1.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--wine-400)] opacity-70" />
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--wine-300)]" />
-          </span>
-          <p className="eyebrow">今晚放映 · Now Showing</p>
+    <section className="relative mt-5">
+      <div className="mb-3 flex flex-wrap items-end gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--wine-400)] opacity-70" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--wine-300)]" />
+            </span>
+            <p className="eyebrow">今晚放映 · Now Showing</p>
+          </div>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--fs-md)] text-[var(--text-2)]">
+            <span className="text-[var(--rose-200)]">{tagline}</span>
+            <span className="h-3 w-px bg-white/15" />
+            <span>{totalGalleries} 张片单</span>
+            <span className="h-3 w-px bg-white/15" />
+            <span className="tabular-nums">{totalMedia} 部影片</span>
+          </p>
         </div>
 
-        <h2 className="headline-lg mt-3 max-w-[16ch] text-balance text-[var(--text-1)] drop-shadow-[0_8px_40px_rgba(0,0,0,0.6)]">
-          {gallery ? gallery.name : '把第一部影片，放进放映厅'}
-        </h2>
-
-        <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[var(--fs-md)] text-[var(--text-2)]">
-          <span className="text-[var(--rose-200)]">{tagline}</span>
-          <span className="h-3 w-px bg-white/15" />
-          <span>{totalGalleries} 张片单</span>
-          <span className="h-3 w-px bg-white/15" />
-          <span className="tabular-nums">{totalMedia} 部影片</span>
-        </p>
-
-        <div className="mt-7 flex flex-wrap items-center gap-2.5">
-          {gallery ? (
-            <>
-              <button type="button" className="btn btn-primary h-10 px-5" onClick={onOpen}>
-                开始放映
-                <Icon name="arrow-right" size={15} />
-              </button>
-              <button
-                type="button"
-                className="btn h-10 border-white/15 bg-white/[0.06] px-4 text-[var(--text-1)] backdrop-blur hover:bg-white/[0.12]"
-                onClick={onShuffle}
-              >
-                <Icon name="sparkles" size={14} />
-                随便看一部
-              </button>
-            </>
+        <div className="ml-auto flex items-center gap-2">
+          {items.length > 0 ? (
+            <button type="button" className="btn h-9 px-3 text-[var(--fs-sm)]" onClick={onShuffle}>
+              <Icon name="sparkles" size={13} />
+              随便看一部
+            </button>
           ) : (
-            <button type="button" className="btn btn-primary h-10 px-5" onClick={onCreate}>
-              <Icon name="plus" size={15} />
+            <button type="button" className="btn btn-primary h-9 px-4" onClick={onCreate}>
+              <Icon name="plus" size={14} />
               创建第一张片单
             </button>
           )}
         </div>
       </div>
 
-      {/* 银幕上下沿：各一条极细的反光，不再用横向齿孔（容易被读成剪裁虚线） */}
-      <div
-        className="pointer-events-none absolute inset-x-12 bottom-0 h-px opacity-70"
-        aria-hidden="true"
-        style={{
-          backgroundImage:
-            'linear-gradient(90deg, transparent, var(--brass-line) 18%, var(--brass-line) 82%, transparent)'
-        }}
-      />
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px opacity-50"
-        aria-hidden="true"
-        style={{ backgroundImage: 'linear-gradient(90deg, transparent, var(--brass-line), transparent)' }}
-      />
+      <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
+        {items.map((item, index) => (
+          <div key={item.id} className="group relative w-[128px] shrink-0 sm:w-[148px]">
+            <button
+              type="button"
+              onClick={() => onPick(item.id)}
+              className="block w-full text-left"
+              aria-label={`放映 ${item.name}`}
+            >
+              <span className="relative block aspect-[3/4] overflow-hidden rounded-[var(--r-md)] border border-[var(--line-1)] bg-[var(--ink-850)] shadow-[0_24px_60px_-36px_rgba(0,0,0,0.95)]">
+                {item.cover ? (
+                  <img
+                    src={item.cover}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="thumb-protected media-protected h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center text-[var(--text-4)]">
+                    <Icon name="film" size={20} />
+                  </span>
+                )}
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/85 to-transparent" />
+                <span className="pointer-events-none absolute inset-x-2 bottom-2">
+                  <span className="block truncate text-[var(--fs-sm)] text-[var(--on-media-1)]">{item.name}</span>
+                  <span className="block text-[var(--fs-xs)] text-[var(--on-media-2)]">
+                    {item.mediaCount} 部影片
+                  </span>
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSwap(index)}
+              className="absolute right-1.5 top-1.5 rounded-full border border-white/15 bg-black/50 px-2 py-1 text-[var(--fs-xs)] text-[var(--on-media-2)] opacity-100 backdrop-blur-sm transition-all hover:text-[var(--on-media-1)] md:opacity-0 md:group-hover:opacity-100"
+              title="换一部"
+              aria-label={`换掉 ${item.name}`}
+            >
+              换一部
+            </button>
+          </div>
+        ))}
+      </div>
     </section>
   )
 }
@@ -752,14 +730,48 @@ export default function GalleryList() {
     ? categories.find(category => category.id === selectedCategory)?.name || '全部片单'
     : '全部片单'
 
-  // 「今晚放映」用当天日期做种子：同一晚始终是同一张片单，隔天自动换场
-  const featured = useMemo(() => {
-    const pool = galleries.filter(gallery => gallery.mediaCount > 0 && (gallery.cover || gallery.covers?.length))
-    if (!pool.length) return null
+  const tonightPool = useMemo(
+    () => galleries.filter(gallery => gallery.mediaCount > 0 && (gallery.cover || gallery.covers?.length)),
+    [galleries]
+  )
+  const [tonightIds, setTonightIds] = useState<string[]>([])
+
+  // 用当天日期做种子排出今晚的五张：同一晚稳定，隔天自动换场
+  useEffect(() => {
+    if (!tonightPool.length) {
+      setTonightIds([])
+      return
+    }
     const today = new Date()
     const seed = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate()
-    return pool[seed % pool.length]
-  }, [galleries])
+    const rotation = seed % tonightPool.length
+    const ordered = [...tonightPool.slice(rotation), ...tonightPool.slice(0, rotation)]
+
+    setTonightIds(previous => {
+      const kept = previous.filter(id => tonightPool.some(gallery => gallery.id === id)).slice(0, 5)
+      for (const gallery of ordered) {
+        if (kept.length >= 5) break
+        if (!kept.includes(gallery.id)) kept.push(gallery.id)
+      }
+      return kept
+    })
+  }, [tonightPool])
+
+  const tonightItems = useMemo(
+    () =>
+      tonightIds
+        .map(id => galleries.find(gallery => gallery.id === id))
+        .filter((item): item is GalleryListItem => Boolean(item)),
+    [tonightIds, galleries]
+  )
+
+  /** 单独换掉这一格：从没上场的片单里随机取一张 */
+  const swapTonight = (index: number) => {
+    const candidates = tonightPool.filter(gallery => !tonightIds.includes(gallery.id))
+    if (!candidates.length) return
+    const pick = candidates[Math.floor(Math.random() * candidates.length)]
+    setTonightIds(previous => previous.map((id, at) => (at === index ? pick.id : id)))
+  }
 
   const totalMedia = useMemo(
     () => galleries.reduce((sum, gallery) => sum + gallery.mediaCount, 0),
@@ -1140,6 +1152,18 @@ export default function GalleryList() {
 
       <button
         type="button"
+        className="nav-item mb-0.5 w-full"
+        onClick={() => {
+          navigate(ROUTES.history)
+          if (autoClose) setNavOpen(false)
+        }}
+      >
+        <Icon name="clock" size={13} />
+        <span className="flex-1 text-left">接着看</span>
+      </button>
+
+      <button
+        type="button"
         className="nav-item mb-1.5 w-full"
         onClick={() => {
           setUncategorizedOpen(true)
@@ -1209,6 +1233,15 @@ export default function GalleryList() {
             </button>
             <button
               type="button"
+              className="icon-btn"
+              onClick={() => navigate(ROUTES.history)}
+              title="接着看"
+              aria-label="接着看"
+            >
+              <Icon name="clock" size={16} />
+            </button>
+            <button
+              type="button"
               className={`icon-btn ${privacyOn ? 'is-active' : ''}`}
               onClick={() => {
                 togglePrivacy()
@@ -1242,12 +1275,13 @@ export default function GalleryList() {
       </header>
 
       <div className="mx-auto max-w-[1440px] px-4 pb-28 lg:px-6 md:pb-16">
-        <Hero
-          gallery={featured}
+        <TonightRail
+          items={tonightItems}
           tagline={settings.tagline}
           totalGalleries={galleries.length}
           totalMedia={totalMedia}
-          onOpen={() => featured && navigate(galleryDetailPath(featured.id))}
+          onPick={id => navigate(galleryDetailPath(id))}
+          onSwap={swapTonight}
           onShuffle={shuffle}
           onCreate={openCreateGallery}
         />

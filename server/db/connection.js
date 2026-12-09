@@ -219,6 +219,17 @@ function createTables() {
     )
   `)
 
+  db.run(`
+    CREATE TABLE IF NOT EXISTS media_progress (
+      media_id TEXT PRIMARY KEY,
+      position_sec REAL NOT NULL DEFAULT 0,
+      duration_sec REAL NOT NULL DEFAULT 0,
+      completed INTEGER NOT NULL DEFAULT 0,
+      updated_at INTEGER NOT NULL,
+      FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE
+    )
+  `)
+
   createIndexes()
 }
 
@@ -227,6 +238,7 @@ function createIndexes() {
   db.run('CREATE INDEX IF NOT EXISTS idx_galleries_category ON galleries(category_id)')
   db.run('CREATE INDEX IF NOT EXISTS idx_media_gallery ON media(gallery_id)')
   db.run('CREATE INDEX IF NOT EXISTS idx_media_gallery_created ON media(gallery_id, created_at DESC, id DESC)')
+  db.run('CREATE INDEX IF NOT EXISTS idx_progress_updated ON media_progress(updated_at DESC)')
 }
 
 /** 对已有数据库做增量迁移，不破坏现有数据 */
