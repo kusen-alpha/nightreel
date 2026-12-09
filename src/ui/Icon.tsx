@@ -28,6 +28,7 @@ export type IconName =
   | 'maximize'
   | 'minimize'
   | 'play'
+  | 'pause'
   | 'repeat'
   | 'shuffle'
   | 'star'
@@ -169,6 +170,12 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   play: <path d="M7 4.5v15l13-7.5Z" />,
+  pause: (
+    <>
+      <path d="M8 4.5h3v15H8z" />
+      <path d="M15 4.5h3v15h-3z" />
+    </>
+  ),
   repeat: (
     <>
       <path d="m17 2 4 4-4 4" />

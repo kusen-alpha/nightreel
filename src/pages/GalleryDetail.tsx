@@ -260,6 +260,45 @@ export function Lightbox({
     }
   }, [wake])
 
+  const hideNow = useCallback(() => {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current)
+    uiVisibleRef.current = false
+    setUiVisible(false)
+  }, [])
+
+  /**
+   * 全屏时画面必须是干净的：只有鼠标落在屏幕下方这一条才会唤出控件，
+   * 在画面其它地方移动则立刻收起。
+   */
+  const handlePointerMove = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!isFullscreen) {
+        wake()
+        return
+      }
+      if (event.clientY >= window.innerHeight * 0.74) wake()
+      else if (uiVisibleRef.current) hideNow()
+    },
+    [isFullscreen, wake, hideNow]
+  )
+
+  // 进全屏立刻清屏；退出全屏把控件还回来
+  useEffect(() => {
+    if (isFullscreen) hideNow()
+    else wake()
+  }, [isFullscreen, hideNow, wake])
+
+  const [playState, setPlayState] = useState({ position: 0, duration: 0, paused: true })
+  const immersiveRef = useRef(false)
+  immersiveRef.current = isFullscreen
+
+  const togglePlay = useCallback(() => {
+    const node = videoRef.current
+    if (!node) return
+    if (node.paused) void node.play().catch(() => undefined)
+    else node.pause()
+  }, [])
+
   // 打开期间锁定页面滚动，避免背景跟着滑动
   useEffect(() => {
     const previous = document.body.style.overflow
@@ -276,6 +315,11 @@ export function Lightbox({
 
       if (event.key === 'Escape') {
         event.preventDefault()
+        // 全屏时 Esc 先退出全屏，别把整个放映关掉
+        if (document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => undefined)
+          return
+        }
         onClose()
       } else if (typing) {
         return
@@ -287,7 +331,9 @@ export function Lightbox({
         goNext()
       } else if (event.key === ' ') {
         event.preventDefault()
-        setSlideshow(value => !value)
+        // 影片上空格是播放/暂停，图片上才是幻灯片开关
+        if (isVideo) togglePlay()
+        else setSlideshow(value => !value)
       } else if (event.key.toLowerCase() === 'r') {
         event.preventDefault()
         toggleShuffle()
@@ -300,7 +346,7 @@ export function Lightbox({
     }
     window.addEventListener('keydown', handle)
     return () => window.removeEventListener('keydown', handle)
-  }, [onClose, goPrev, goNext, toggleFullscreen, toggleShuffle, toggleRepeat])
+  }, [onClose, goPrev, goNext, toggleFullscreen, toggleShuffle, toggleRepeat, isVideo, togglePlay])
 
   useEffect(() => {
     const handle = () => setIsFullscreen(Boolean(document.fullscreenElement))
@@ -366,10 +412,12 @@ export function Lightbox({
       role="dialog"
       aria-modal="true"
       aria-label="影片预览"
-      onPointerMove={wake}
-      onPointerDown={() => {
+      onPointerMove={handlePointerMove}
+      onPointerDown={event => {
         // 控件隐藏时第一次点击只负责唤醒，避免误触把灯箱关掉
         if (!uiVisibleRef.current) suppressClickRef.current = true
+        // 全屏时点画面中部不算「唤出控件」，保持画面干净
+        if (isFullscreen && event.clientY < window.innerHeight * 0.74) return
         wake()
       }}
     >
@@ -417,7 +465,9 @@ export function Lightbox({
       )}
 
       <header
-        className={`absolute inset-x-0 top-0 z-[72] flex shrink-0 items-center gap-2.5 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3 pb-10 pt-3 sm:gap-3 sm:px-4 ${controlsClass}`}
+        className={`absolute inset-x-0 top-0 z-[72] flex shrink-0 items-center gap-2.5 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3 pb-10 pt-3 sm:gap-3 sm:px-4 ${
+          isFullscreen ? 'pointer-events-none opacity-0' : controlsClass
+        }`}
       >
         <span className="chip tabular-nums">
           第 {index + 1} 场 / 共 {total} 场
@@ -522,7 +572,9 @@ export function Lightbox({
       </header>
 
       <div
-        className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-[228px] pt-[68px] md:pb-[236px]"
+        className={`relative flex min-h-0 flex-1 items-center justify-center ${
+          isFullscreen ? 'p-0' : 'px-4 pb-[228px] pt-[68px] md:pb-[236px]'
+        }`}
         onClick={() => {
           if (suppressClickRef.current) {
             suppressClickRef.current = false
@@ -540,13 +592,19 @@ export function Lightbox({
           <video
             ref={videoRef}
             poster={isVideo ? current.thumbnail || undefined : undefined}
-            controls
+            controls={!isFullscreen}
             playsInline
             preload="metadata"
             loop={repeat}
-            className={`lightbox-media max-h-full max-w-full rounded-[var(--r-sm)] bg-black ring-1 ring-white/10 shadow-[0_30px_120px_rgba(0,0,0,0.85)] ${
-              isVideo ? '' : 'hidden'
-            }`}
+            onClick={() => {
+              // 全屏下没有原生控件，点画面就是播放/暂停
+              if (isFullscreen && isVideo) togglePlay()
+            }}
+            className={`lightbox-media ${
+              isFullscreen
+                ? 'h-full w-full object-contain bg-black'
+                : 'max-h-full max-w-full rounded-[var(--r-sm)] bg-black ring-1 ring-white/10 shadow-[0_30px_120px_rgba(0,0,0,0.85)]'
+            } ${isVideo ? '' : 'hidden'}`}
             onLoadedMetadata={event => {
               const pending = pendingSeekRef.current
               const node = event.currentTarget
@@ -554,10 +612,14 @@ export function Lightbox({
               const limit = Number.isFinite(node.duration) && node.duration > 0 ? node.duration - 1 : pending.time
               node.currentTime = Math.max(0, Math.min(pending.time, limit))
               pendingSeekRef.current = null
+              setPlayState({ position: node.currentTime, duration: node.duration || 0, paused: node.paused })
             }}
             onTimeUpdate={event => {
               const node = event.currentTarget
               if (!current || node.duration <= 0) return
+              if (immersiveRef.current) {
+                setPlayState({ position: node.currentTime, duration: node.duration, paused: node.paused })
+              }
               latestPosition.current = { id: current.id, position: node.currentTime, duration: node.duration }
               if (Date.now() - lastSaveAt.current < 5000) return
               lastSaveAt.current = Date.now()
@@ -568,7 +630,11 @@ export function Lightbox({
                 isFinished(node.currentTime, node.duration)
               )
             }}
-            onPause={() => flushProgress()}
+            onPause={() => {
+              setPlayState(previous => ({ ...previous, paused: true }))
+              flushProgress()
+            }}
+            onPlay={() => setPlayState(previous => ({ ...previous, paused: false }))}
             onEnded={event => {
               const node = event.currentTarget
               if (current) {
@@ -584,7 +650,11 @@ export function Lightbox({
               src={current.url}
               alt={current.name}
               draggable={false}
-              className="lightbox-media max-h-full max-w-full select-none rounded-[var(--r-xs)] object-contain ring-1 ring-white/[0.06] drop-shadow-[0_30px_90px_rgba(0,0,0,0.8)]"
+              className={`lightbox-media select-none object-contain ${
+                isFullscreen
+                  ? 'h-full w-full'
+                  : 'max-h-full max-w-full rounded-[var(--r-xs)] ring-1 ring-white/[0.06] drop-shadow-[0_30px_90px_rgba(0,0,0,0.8)]'
+              }`}
             />
           )}
         </div>
@@ -603,12 +673,51 @@ export function Lightbox({
               </span>
             ) : null}
             {current.duration ? <span className="tabular-nums">{formatDuration(current.duration)}</span> : null}
-            <span className="ml-auto hidden md:inline">← → / ↑ ↓ 切换 · 空格 幻灯片 · R 随机 · L 循环 · F 全屏 · Esc 关闭</span>
+            <span className="ml-auto hidden md:inline">← → / ↑ ↓ 切换 · 空格 播放/暂停 · R 随机 · L 循环 · F 全屏 · Esc 退出</span>
           </div>
+
+          {/* 全屏时原生控件会让位给这一条：进度 + 播放按钮都收在下方 */}
+          {isFullscreen && isVideo && (
+            <div className="mt-2 flex items-center gap-3">
+              <span className="w-12 shrink-0 text-right text-[var(--fs-xs)] tabular-nums text-[var(--text-3)]">
+                {formatDuration(playState.position)}
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={playState.duration || 0}
+                step={0.1}
+                value={Math.min(playState.position, playState.duration || 0)}
+                onChange={event => {
+                  const node = videoRef.current
+                  if (!node) return
+                  const next = Number(event.target.value)
+                  node.currentTime = next
+                  setPlayState(previous => ({ ...previous, position: next }))
+                }}
+                aria-label="播放进度"
+                className="h-1 flex-1 cursor-pointer appearance-none rounded-full bg-white/20 accent-[var(--brass-300)]"
+              />
+              <span className="w-12 shrink-0 text-[var(--fs-xs)] tabular-nums text-[var(--text-3)]">
+                {formatDuration(playState.duration)}
+              </span>
+            </div>
+          )}
 
           {/* 播放控制放在页脚，避免遮住视频原生进度条 */}
           <div className="mt-2 flex justify-center">
             <div className="flex items-center gap-1 rounded-full border border-white/10 bg-black/45 px-1.5 py-1 backdrop-blur-xl">
+              {isFullscreen && isVideo && (
+                <button
+                  type="button"
+                  className="icon-btn h-9 w-9"
+                  onClick={togglePlay}
+                  title={playState.paused ? '播放' : '暂停'}
+                  aria-label={playState.paused ? '播放' : '暂停'}
+                >
+                  <Icon name={playState.paused ? 'play' : 'pause'} size={16} />
+                </button>
+              )}
               <button
                 type="button"
                 className="icon-btn h-9 w-9 disabled:opacity-30"
@@ -649,10 +758,21 @@ export function Lightbox({
               >
                 <Icon name="chevron-right" size={17} />
               </button>
+              {isFullscreen && (
+                <button
+                  type="button"
+                  className="icon-btn h-9 w-9"
+                  onClick={() => void toggleFullscreen()}
+                  title="退出全屏"
+                  aria-label="退出全屏"
+                >
+                  <Icon name="minimize" size={16} />
+                </button>
+              )}
             </div>
           </div>
 
-          {total > 1 && (
+          {total > 1 && !isFullscreen && (
             <div
               ref={stripRef}
               className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto pb-1"
